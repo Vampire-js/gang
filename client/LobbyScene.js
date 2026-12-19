@@ -16,6 +16,17 @@ export class LobbyScene extends Phaser.Scene {
     this.ground = this.add.tileSprite(0, 0, 1, 16, "ground").setOrigin(0);
     this.markers = this.add.graphics();
     this.world = this.add.container();
+    this.dust = this.add.particles(0, 0, "dust", {
+      emitting: false,
+      lifespan: { min: 220, max: 340 },
+      speedX: { min: -110, max: 110 },
+      speedY: { min: -100, max: -55 },
+      gravityY: 350,
+      scale: { start: 1, end: 0.2 },
+      alpha: { start: 0.7, end: 0 },
+      rotate: { min: 0, max: 90 },
+    });
+    this.world.add(this.dust);
     this.cameraTarget = new Phaser.Math.Vector2();
     this.resize(this.scale.gameSize);
     this.cameras.main.startFollow(this.cameraTarget, true, 0.12, 1);
@@ -34,6 +45,11 @@ export class LobbyScene extends Phaser.Scene {
     graphics.fillStyle(0xffffff);
     graphics.fillRect(4, 4, side - 8, side - 8);
     graphics.generateTexture("square", side, side);
+
+    graphics.clear();
+    graphics.fillStyle(0x555555);
+    graphics.fillRect(0, 0, 5, 5);
+    graphics.generateTexture("dust", 5, 5);
 
     graphics.clear();
     graphics.fillStyle(0xf1f1ee);
@@ -82,17 +98,19 @@ export class LobbyScene extends Phaser.Scene {
       const hint = document.getElementById(code);
       key.on("down", () => {
         hint.classList.add("pressed");
-        if (code === "Space") this.connection.jump();
+        if (code === "Space") this.connection.setJumpHeld(true);
         else updateDirection();
       });
       key.on("up", () => {
         hint.classList.remove("pressed");
-        if (code !== "Space") updateDirection();
+        if (code === "Space") this.connection.setJumpHeld(false);
+        else updateDirection();
       });
     }
 
     this.game.events.on(Phaser.Core.Events.BLUR, () => {
       this.connection.move(0);
+      this.connection.setJumpHeld(false);
       for (const hint of document.querySelectorAll("kbd")) hint.classList.remove("pressed");
     });
   }
@@ -112,6 +130,10 @@ export class LobbyScene extends Phaser.Scene {
         player = new Player(this, metadata.name, id === myId);
         this.world.add(player);
         this.players.set(id, player);
+      }
+      if (player.y < 0 && y === 0) {
+        this.dust.explode(6, x - side / 2, 0);
+        this.dust.explode(6, x + side / 2, 0);
       }
       player.moveTo(x, y);
     }

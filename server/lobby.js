@@ -36,6 +36,7 @@ export function attachLobby({ httpServer }) {
       metadata: { name },
       body: physics.spawn(x),
       direction: 0,
+      jumpHeld: false,
     };
     players.set(client, player);
     client.send(JSON.stringify({ id: player.id }));
@@ -43,7 +44,10 @@ export function attachLobby({ httpServer }) {
     client.on("message", data => {
       const input = data.toString();
       if (input === "jump") {
-        physics.jump(player.body);
+        player.jumpHeld = true;
+        physics.jump(player);
+      } else if (input === "releaseJump") {
+        player.jumpHeld = false;
       } else if (["-1", "0", "1"].includes(input)) {
         player.direction = Number(input);
       }

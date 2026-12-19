@@ -59,8 +59,10 @@ export class LobbyPhysics {
     });
   }
 
-  jump(body) {
+  jump(player) {
+    const { body } = player;
     if (this.isGrounded(body)) {
+      player.climb = null;
       Body.setVelocity(body, { x: body.velocity.x, y: -jumpSpeed });
     }
   }
@@ -86,6 +88,7 @@ export class LobbyPhysics {
   step(players) {
     for (const player of players) {
       const { body, direction } = player;
+      if (player.jumpHeld) this.jump(player);
       if (player.climb) {
         const { target, direction: climbDirection } = player.climb;
         if (this.isGrounded(body) || direction === -climbDirection ||

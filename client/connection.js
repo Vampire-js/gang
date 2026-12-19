@@ -4,6 +4,7 @@ export function connectLobby(name, onPlayers) {
   let socket;
   let myId;
   let direction = 0;
+  let jumpHeld = false;
 
   function send(input) {
     if (socket.readyState === WebSocket.OPEN) socket.send(input);
@@ -14,6 +15,7 @@ export function connectLobby(name, onPlayers) {
     socket.onopen = () => {
       send(`join:${name}`);
       send(String(direction));
+      if (jumpHeld) send("jump");
     };
     socket.onmessage = event => {
       const message = JSON.parse(event.data);
@@ -38,8 +40,9 @@ export function connectLobby(name, onPlayers) {
       direction = value;
       send(String(value));
     },
-    jump() {
-      send("jump");
+    setJumpHeld(held) {
+      jumpHeld = held;
+      send(held ? "jump" : "releaseJump");
     },
   };
 }
