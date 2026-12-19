@@ -8,14 +8,17 @@ export class Player extends Phaser.GameObjects.Container {
     this.eyes = scene.add.container();
     this.pupils = [];
     for (const x of [-8, 8]) {
-      const eye = scene.add.circle(x, 0, 7, 0xffffff).setStrokeStyle(2, 0x111111);
-      const pupil = scene.add.circle(x, 0, 3, 0x111111);
+      const eye = scene.add.circle(x, 0, 7, 0xfffef9).setStrokeStyle(2, 0x282724);
+      const pupil = scene.add.circle(x, 0, 3, 0x282724);
       this.eyes.add([eye, pupil]);
       this.pupils.push({ pupil, eye });
     }
     this.label = scene.add.text(0, 0, name, {
-      font: "bold 13px monospace",
-      color: "#111111",
+      fontFamily: '"Patrick Hand", cursive',
+      fontSize: "18px",
+      color: "#282724",
+      stroke: "#faf7ee",
+      strokeThickness: 3,
     }).setOrigin(0.5, 1);
     this.arrow = scene.add.triangle(0, 0, 0, 0, 10, 0, 5, 6, 0x111111);
     this.arrow.setVisible(isLocal);

@@ -17,23 +17,23 @@
 
 #rooms button, #room-dialog button, #room-dialog input {
   font: inherit;
-  color: #111;
-  background: white;
-  border: 2px solid #111;
-  border-radius: 8px;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 2px solid var(--ink);
+  border-radius: var(--edges);
   padding: 10px 16px;
 }
 
 #rooms button, #room-dialog button {
   min-height: 44px;
-  box-shadow: 0 3px #111;
+  box-shadow: 1px 2px var(--ink);
   cursor: pointer;
   touch-action: manipulation;
 }
 
 #rooms .primary, #room-dialog .primary {
-  color: white;
-  background: #111;
+  color: var(--sheet);
+  background: var(--shading), var(--ink);
 }
 
 #rooms button:active, #room-dialog button:active {
@@ -41,21 +41,23 @@
   transform: translateY(3px);
 }
 
-#room-title { font-size: 18px; }
-#progress { font-size: 14px; }
-#room-code { font: bold 18px monospace; letter-spacing: .1em; }
+#room-title { font: 23px "Caveat Brush", cursive; }
+#progress { font-size: 16px; }
+#room-code { font-size: 19px; letter-spacing: .1em; }
 #room-dialog {
   width: min(340px, 94vw);
   padding: 22px;
   border: 2px solid;
-  border-radius: 14px;
-  box-shadow: 4px 4px;
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: var(--edges);
+  box-shadow: 2px 3px var(--ink), 6px 7px #34322e23;
 }
 #room-dialog::backdrop { background: #1113; }
 #room-heading { margin: 0 0 16px; }
 #room-dialog input { width: 100%; margin-top: 6px; }
 #room-dialog #room-id {
-  font: bold 26px monospace;
+  font-size: 26px;
   letter-spacing: .3em;
   text-align: center;
 }

@@ -1,6 +1,28 @@
 import Phaser from "phaser";
+import "@fontsource/patrick-hand/latin-400.css";
+import "@fontsource/caveat-brush/latin-400.css";
 import { LobbyScene } from "./LobbyScene.js";
 import { maxNameLength, validName } from "../world.js";
+
+const fullscreen = document.querySelector("#fullscreen");
+fullscreen.hidden = !document.fullscreenEnabled;
+
+function syncFullscreen() {
+  const active = Boolean(document.fullscreenElement);
+  fullscreen.setAttribute("aria-pressed", String(active));
+  fullscreen.title = active ? "Exit fullscreen" : "Enter fullscreen";
+  fullscreen.setAttribute("aria-label", fullscreen.title);
+}
+
+document.addEventListener("fullscreenchange", syncFullscreen);
+fullscreen.addEventListener("click", async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    syncFullscreen();
+  }
+});
 
 const entry = document.querySelector("#entry");
 const nameInput = document.querySelector("#name");

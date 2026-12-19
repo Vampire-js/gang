@@ -66,7 +66,7 @@ export function attachLobby({ httpServer }) {
       } else if (input === "releaseJump") {
         player.jumpHeld = false;
       } else if (["-1", "0", "1"].includes(input)) {
-        player.direction = Number(input);
+        room.physics.move(player, Number(input));
       }
     });
     client.on("close", leave);

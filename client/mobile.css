@@ -1,0 +1,71 @@
+#touch-controls { display: none; }
+
+@media (pointer: coarse), (max-width: 700px) {
+  body header { z-index: 1; padding: 14px; pointer-events: none; }
+  header .controls > span, #chat-hint kbd { display: none; }
+  header #chat-hint, #chat { pointer-events: auto; }
+  header #chat-hint {
+    padding: 10px 16px;
+    border: 2px solid;
+    border-radius: var(--edges);
+    background: var(--sheet);
+  }
+  header #chat { top: 68px; right: 12px; }
+  #rooms {
+    bottom: auto;
+    top: 14px;
+    transform: translateX(-50%);
+    width: min(calc(100vw - 292px), 640px);
+  }
+  #rooms button { font-size: 16px; padding: 7px 12px; }
+  #room-info > div { width: 100%; }
+  #rooms #room-info { gap: 6px; }
+
+  #touch-controls:not([hidden]) {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    left: max(16px, env(safe-area-inset-left));
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(5dvh, env(safe-area-inset-bottom));
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #touch-controls button {
+    pointer-events: auto;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    width: clamp(58px, 16dvh, 76px);
+    height: clamp(54px, 16dvh, 76px);
+    border-radius: var(--edges);
+    border: 2px solid var(--ink);
+    box-shadow: 2px 3px var(--ink);
+    color: var(--ink);
+    background: var(--sheet);
+  }
+  #touch-controls svg {
+    width: 36px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+  #touch-controls [data-key="Space"] {
+    margin-left: auto;
+    background: var(--shading), var(--ink);
+    color: var(--sheet);
+  }
+  #touch-controls button.pressed {
+    transform: translateY(3px);
+    box-shadow: none;
+    filter: contrast(.65);
+  }
+}
+
+@media (max-width: 600px) {
+  #rooms { top: 128px; width: 96vw; }
+}

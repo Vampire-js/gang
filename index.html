@@ -4,45 +4,90 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>gang</title>
+    <link rel="icon" href="/client/art/square.svg">
     <link rel="stylesheet" href="/client/rooms.css">
+    <link rel="stylesheet" href="/client/mobile.css">
     <style>
       * { box-sizing: border-box; }
+      :root {
+        --ink: #34322e;
+        --paper: #faf7ee;
+        --sheet: #fffdf6;
+        --edges: 7px 18px 6px 14px / 14px 6px 15px 6px;
+        --shading: repeating-linear-gradient(129deg, #ffffff12 0 1px, transparent 1px 4px);
+      }
       body {
         margin: 0;
-        background: #fafaf8;
-        color: #111;
-        font: 600 15px system-ui, sans-serif;
+        background: var(--paper);
+        color: var(--ink);
+        font: 18px/1.25 "Patrick Hand", cursive;
+      }
+      body::after, #room-dialog::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: url("/client/art/paper.svg");
+        mix-blend-mode: multiply;
+        opacity: .18;
       }
       main {
         width: 100%;
         height: 100dvh;
-        background-image: radial-gradient(#0002 1px, transparent 1px);
-        background-size: 24px 24px;
+        background: url("/client/art/hills.svg") center bottom 25dvh / auto 75dvh repeat-x;
+      }
+      main:empty::after {
+        content: "";
+        position: absolute;
+        top: calc(75dvh - 4px);
+        width: 100%;
+        height: 36px;
+        background: url("/client/art/ground.svg");
       }
       canvas { display: block; }
       #entry {
         position: absolute;
         inset: 0;
         margin: auto;
-        width: min(320px, 90vw);
+        width: min(344px, 90vw);
         height: fit-content;
         padding: 24px;
-        background: white;
+        background: var(--sheet);
         border: 2px solid;
-        border-radius: 12px;
-        box-shadow: 4px 4px;
+        border-radius: var(--edges);
+        box-shadow: 2px 3px 0 var(--ink), 6px 7px 0 #34322e23;
+      }
+      #entry::before {
+        content: "";
+        position: absolute;
+        width: 138px;
+        height: 64px;
+        top: -63px;
+        left: calc(50% - 69px);
+        background: url("/client/art/friends.svg") center / contain no-repeat;
+      }
+      #entry label, #room-heading {
+        font: 28px/1.1 "Caveat Brush", cursive;
       }
       #entry input, #entry button {
         display: block;
         width: 100%;
         margin-top: 12px;
         padding: 12px;
-        border: 2px solid #111;
-        border-radius: 6px;
+        border: 2px solid var(--ink);
+        border-radius: var(--edges);
+        background: var(--paper);
+        color: var(--ink);
         font: inherit;
       }
-      #entry button { background: #111; color: white; cursor: pointer; }
-      #entry button:hover { background: #333; }
+      #entry button {
+        background: var(--shading), var(--ink);
+        color: var(--sheet);
+        cursor: pointer;
+        font-size: 21px;
+      }
+      button:hover { filter: contrast(.8); }
+      :focus-visible { outline: 2px dashed #736956; outline-offset: 3px; }
       header {
         position: absolute;
         inset-inline: 0;
@@ -54,28 +99,55 @@
       }
       h1 {
         margin: 0;
-        font-size: clamp(20px, 3vw, 30px);
-        letter-spacing: -.05em;
+        width: fit-content;
+        font: clamp(45px, 6vw, 72px)/.85 "Caveat Brush", cursive;
+        transform: rotate(-5deg);
+      }
+      h1::after {
+        content: "";
+        display: block;
+        height: 5px;
+        margin: 10px -5px 0;
+        border-top: 3px solid;
+        border-bottom: 1px solid;
+        border-radius: 60% 25% 70% 40%;
       }
       #status:not([hidden]) {
         display: inline-block;
         margin-top: 10px;
         border: 2px solid;
-        border-radius: 24px;
-        background: white;
-        padding: 6px 14px;
-        font-size: 14px;
+        border-radius: 52% 45% 55% 48%;
+        background: var(--paper);
+        padding: 4px 14px;
+        font-size: 16px;
       }
       .controls:not([hidden]) {
         display: flex;
+        margin-left: auto;
         gap: 32px;
       }
+      #fullscreen {
+        pointer-events: auto;
+        cursor: pointer;
+        margin-left: 12px;
+        width: 46px;
+        height: 46px;
+        padding: 9px;
+        border: 2px solid var(--ink);
+        border-radius: var(--edges);
+        background: var(--sheet);
+        color: var(--ink);
+      }
+      #fullscreen svg { display: block; }
+      #fullscreen[aria-pressed="true"] .expand,
+      #fullscreen[aria-pressed="false"] .collapse { display: none; }
       .controls > * { display: flex; align-items: center; gap: 6px; }
       #chat-hint {
         position: relative;
         background: none;
         border: 0;
         padding: 0;
+        color: inherit;
         font: inherit;
         cursor: pointer;
       }
@@ -94,10 +166,11 @@
         top: calc(100% - clamp(18px, 4vw, 48px) + 14px);
         right: clamp(18px, 4vw, 48px);
         width: min(320px, 90vw);
-        border: 1px solid #1114;
-        border-radius: 10px;
-        background: #ffffffb8;
-        font: 14px/1.5 system-ui, sans-serif;
+        border: 2px solid #34322ea6;
+        border-radius: var(--edges);
+        background: #fffdf6d9;
+        font-size: 17px;
+        line-height: 1.4;
         overflow: hidden;
       }
       #messages {
@@ -117,18 +190,21 @@
         outline-offset: -2px;
       }
       @media (max-width: 600px) {
+        main { background-size: auto 55dvh; }
         .controls { flex-direction: column; align-items: flex-end; gap: 12px; }
       }
       kbd {
         min-width: 34px;
         text-align: center;
         padding: 6px 10px;
-        background: white;
+        background: var(--sheet);
         border: 2px solid;
-        border-radius: 6px;
-        box-shadow: 0 3px;
-        font: bold 14px monospace;
+        border-radius: var(--edges);
+        box-shadow: 1px 2px;
+        font: 19px/1 "Caveat Brush", cursive;
+        transform: rotate(-3deg);
       }
+      kbd:nth-child(2) { transform: rotate(4deg); }
       kbd:last-of-type { margin-right: 5px; }
       kbd.pressed { transform: translateY(3px); box-shadow: none; background: #ddd; }
     </style>
@@ -145,12 +221,30 @@
         <span><kbd id="Space">Space</kbd> Jump</span>
         <button id="chat-hint" type="button"><kbd>/</kbd> Chat</button>
       </div>
+      <button id="fullscreen" type="button" aria-label="Enter fullscreen" title="Enter fullscreen" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path class="expand" d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/>
+          <path class="collapse" d="M3 9H9V3 M15 3V9H21 M21 15H15V21 M9 21V15H3"/>
+        </svg>
+      </button>
       <form id="chat" hidden>
         <div id="messages" role="log" aria-label="Lobby chat"></div>
         <input aria-label="Chat message" autocomplete="off" placeholder="Enter to send, Esc to close">
       </form>
     </header>
     <main id="game" aria-label="Multiplayer waiting lobby"></main>
+    <div id="touch-controls" role="group" aria-label="Player controls" hidden>
+      <button type="button" data-key="KeyA" aria-label="Move left">
+        <svg viewBox="0 0 40 40"><path d="M34 19 6 21 18 8 M6 21 20 33"/></svg>
+      </button>
+      <button type="button" data-key="KeyD" aria-label="Move right">
+        <svg viewBox="0 0 40 40"><path d="M6 20 34 19 21 7 M34 19 22 33"/></svg>
+      </button>
+      <button type="button" data-key="Space" aria-label="Jump">
+        <svg viewBox="0 0 40 40"><path d="M20 34 19 6 7 19 M19 6 33 18"/></svg>
+      </button>
+    </div>
     <section id="rooms" aria-label="Rooms" hidden>
       <div id="room-actions">
         <button id="create-room" class="primary">Create room</button>

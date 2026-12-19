@@ -7,6 +7,8 @@ import { side, worldWidth } from "../world.js";
 
 export const tickRate = 60;
 const moveSpeed = 260 / tickRate;
+// Cross the halfway point so even a tap between ticks settles on the next face.
+const minimumStepTicks = Math.floor(side / 2 / moveSpeed) + 1;
 const jumpSpeed = 680 / tickRate;
 const climbSpeed = 445 / tickRate;
 
@@ -69,8 +71,16 @@ export class Physics {
     }
   }
 
-  startClimb(player) {
-    const { body, direction } = player;
+  move(player, direction) {
+    player.direction = direction;
+    if (direction) {
+      player.stepDirection = direction;
+      player.stepTicks = minimumStepTicks;
+    }
+  }
+
+  startClimb(player, direction) {
+    const { body } = player;
     if (!direction || !this.isGrounded(body)) return;
 
     for (const { isActive, collision } of this.engine.pairs.list) {
@@ -89,7 +99,9 @@ export class Physics {
 
   step(players) {
     for (const player of players) {
-      const { body, direction } = player;
+      const { body } = player;
+      const direction = player.stepTicks > 0 ? player.stepDirection : player.direction;
+      if (player.stepTicks > 0) player.stepTicks--;
       if (player.jumpHeld) this.jump(player);
       if (player.climb) {
         const { target, direction: climbDirection } = player.climb;
@@ -98,7 +110,7 @@ export class Physics {
           player.climb = null;
         }
       } else {
-        this.startClimb(player);
+        this.startClimb(player, direction);
       }
 
       const x = body.position.x;

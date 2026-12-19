@@ -3,8 +3,12 @@ import { lobby, side, worldWidth } from "../world.js";
 import { levels } from "../levels.js";
 import { connectLobby } from "./connection.js";
 import { Player } from "./Player.js";
+import { LobbyWind } from "./LobbyWind.js";
 import { clearChat, setupChat } from "./chat.js";
 import { setupRooms } from "./rooms.js";
+import squareArt from "./art/square.svg";
+import groundArt from "./art/ground.svg";
+import doorArt from "./art/door.svg";
 
 export class LobbyScene extends Phaser.Scene {
   constructor(name) {
@@ -12,16 +16,24 @@ export class LobbyScene extends Phaser.Scene {
     this.playerName = name;
   }
 
+  preload() {
+    this.load.image("square", squareArt);
+    this.load.image("ground", groundArt);
+    this.load.image("door", doorArt);
+  }
+
   create() {
     this.players = new Map();
-    this.createTextures();
-    this.floorFill = this.add.rectangle(0, 0, 1, 1, 0xf1f1ee).setOrigin(0);
-    this.ground = this.add.tileSprite(0, 0, 1, 16, "ground").setOrigin(0);
-    this.markers = this.add.graphics();
+    this.wind = new LobbyWind(this);
+    this.ground = this.add.tileSprite(0, 0, 1, 36, "ground").setOrigin(0);
     this.world = this.add.container();
     this.layout = lobby;
-    this.door = this.add.graphics();
+    this.door = this.add.image(0, 0, "door").setOrigin(0.5, 1).setVisible(false);
     this.world.add(this.door);
+    const dust = this.make.graphics({ add: false });
+    dust.fillStyle(0x514d45).fillTriangle(0, 5, 4, 0, 5, 4);
+    dust.generateTexture("dust", 5, 5);
+    dust.destroy();
     this.dust = this.add.particles(0, 0, "dust", {
       emitting: false,
       lifespan: { min: 220, max: 340 },
@@ -47,28 +59,10 @@ export class LobbyScene extends Phaser.Scene {
     this.bindControls();
   }
 
-  createTextures() {
-    const graphics = this.make.graphics({ add: false });
-    graphics.fillStyle(0x000000);
-    graphics.fillRect(0, 0, side, side);
-    graphics.fillStyle(0xffffff);
-    graphics.fillRect(4, 4, side - 8, side - 8);
-    graphics.generateTexture("square", side, side);
-
-    graphics.clear();
-    graphics.fillStyle(0x555555);
-    graphics.fillRect(0, 0, 5, 5);
-    graphics.generateTexture("dust", 5, 5);
-
-    graphics.clear();
-    graphics.fillStyle(0xf1f1ee);
-    graphics.fillRect(0, 0, 10, 16);
-    graphics.lineStyle(1, 0xbbbbbb);
-    graphics.lineBetween(10, 4, 0, 14);
-    graphics.fillStyle(0x111111);
-    graphics.fillRect(0, 0, 10, 4);
-    graphics.generateTexture("ground", 10, 16);
-    graphics.destroy();
+  update(time) {
+    if (this.layout === lobby) {
+      this.wind.update(time, this.cameras.main, this.world.scaleX);
+    }
   }
 
   resize({ width, height }) {
@@ -77,17 +71,9 @@ export class LobbyScene extends Phaser.Scene {
     const layoutWidth = worldWidth(this.layout);
     const lobbyWidth = Math.max(width, layoutWidth * scale);
     const left = -lobbyWidth / 2;
-    this.floorFill.setPosition(left, floor).setDisplaySize(lobbyWidth, height - floor);
-    this.ground.setPosition(left, floor).setSize(lobbyWidth, 16);
+    this.ground.setPosition(left, floor - 4).setSize(lobbyWidth, 36);
     this.world.setPosition(0, floor).setScale(scale);
-
-    // Floor ticks give a sense of movement even when playing alone.
-    this.markers.clear().fillStyle(0x888888);
-    for (let x = 0; x < layoutWidth / 2; x += side * 5) {
-      const length = x === 0 ? 18 : 9;
-      this.markers.fillRect(x * scale - 1, floor + 16, 2, length);
-      this.markers.fillRect(-x * scale - 1, floor + 16, 2, length);
-    }
+    this.wind.grass.setY(floor).setScale(scale);
 
     this.cameras.main.setBounds(left, 0, lobbyWidth, height);
     this.cameraTarget.set((this.followedPlayer?.x ?? 0) * scale, height / 2);
@@ -95,14 +81,13 @@ export class LobbyScene extends Phaser.Scene {
 
   loadLayout(layout) {
     this.layout = layout;
+    this.wind.grass.setVisible(layout === lobby);
+    this.wind.gust.setVisible(layout === lobby);
     this.dust.killAll();
-    this.door.clear();
+    this.door.setVisible(Boolean(layout.door));
     if (layout.door) {
       const { x, width, height } = layout.door;
-      const left = x - width / 2;
-      this.door.fillStyle(0x111111).fillRect(left, -height, width, height);
-      this.door.fillStyle(0xffffff).fillRect(left + 5, 5 - height, width - 10, height - 5);
-      this.door.fillStyle(0x111111).fillCircle(left + width - 14, -height / 2, 4);
+      this.door.setX(x).setDisplaySize(width, height);
     }
     this.resize(this.scale.gameSize);
   }
@@ -114,32 +99,52 @@ export class LobbyScene extends Phaser.Scene {
       Space: "SPACE",
     });
 
-    const updateDirection = () => {
-      this.connection.move(Number(keys.KeyD.isDown) - Number(keys.KeyA.isDown));
+    this.touchPanel = document.querySelector("#touch-controls");
+    const touches = new Map();
+    const pressed = new Set();
+    const update = () => {
+      const held = new Set(touches.values());
+      for (const [code, key] of Object.entries(keys)) {
+        if (key.isDown) held.add(code);
+      }
+      for (const code of Object.keys(keys)) {
+        const down = held.has(code);
+        if (pressed.has(code) === down) continue;
+        if (down) pressed.add(code);
+        else pressed.delete(code);
+        document.getElementById(code).classList.toggle("pressed", down);
+        this.touchPanel.querySelector(`[data-key="${code}"]`).classList.toggle("pressed", down);
+        if (code === "Space") this.connection.setJumpHeld(down);
+        else this.connection.move(Number(held.has("KeyD")) - Number(held.has("KeyA")));
+      }
     };
 
-    for (const [code, key] of Object.entries(keys)) {
-      const hint = document.getElementById(code);
-      key.on("down", () => {
-        hint.classList.add("pressed");
-        if (code === "Space") this.connection.setJumpHeld(true);
-        else updateDirection();
+    for (const key of Object.values(keys)) {
+      key.on("down", update);
+      key.on("up", update);
+    }
+    for (const button of this.touchPanel.querySelectorAll("button")) {
+      button.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        document.querySelector("#chat input").blur();
+        button.setPointerCapture(event.pointerId);
+        touches.set(event.pointerId, button.dataset.key);
+        update();
       });
-      key.on("up", () => {
-        hint.classList.remove("pressed");
-        if (code === "Space") this.connection.setJumpHeld(false);
-        else updateDirection();
+      button.addEventListener("lostpointercapture", event => {
+        touches.delete(event.pointerId);
+        update();
       });
+      button.addEventListener("contextmenu", event => event.preventDefault());
     }
 
+    this.stopMoving = () => {
+      touches.clear();
+      this.input.keyboard.resetKeys();
+      update();
+    };
     this.game.events.on(Phaser.Core.Events.BLUR, this.stopMoving, this);
-  }
-
-  stopMoving() {
-    this.input.keyboard.resetKeys();
-    this.connection.move(0);
-    this.connection.setJumpHeld(false);
-    for (const hint of document.querySelectorAll("kbd")) hint.classList.remove("pressed");
+    this.game.events.on(Phaser.Core.Events.HIDDEN, this.stopMoving, this);
   }
 
   syncRoom(room, states, myId) {
@@ -152,6 +157,7 @@ export class LobbyScene extends Phaser.Scene {
     }
     if (changedLevel || this.players.size !== states.length) {
       this.rooms.update(room, states, myId);
+      this.touchPanel.hidden = !states.some(player => player.id === myId);
     }
     this.room = room;
     const activeIds = new Set(states.map(state => state.id));

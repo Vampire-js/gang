@@ -26,6 +26,7 @@ export class Room {
     player.body = this.physics.spawn(x);
     player.climb = null;
     player.direction = 0;
+    player.stepTicks = 0;
     player.jumpHeld = false;
   }
 
