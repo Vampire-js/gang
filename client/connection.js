@@ -1,0 +1,45 @@
+export function connectLobby(name, onPlayers) {
+  const status = document.querySelector("#status");
+  const protocol = location.protocol === "https:" ? "wss" : "ws";
+  let socket;
+  let myId;
+  let direction = 0;
+
+  function send(input) {
+    if (socket.readyState === WebSocket.OPEN) socket.send(input);
+  }
+
+  function connect() {
+    socket = new WebSocket(`${protocol}://${location.host}/lobby`);
+    socket.onopen = () => {
+      send(`join:${name}`);
+      send(String(direction));
+    };
+    socket.onmessage = event => {
+      const message = JSON.parse(event.data);
+      if (message.id) {
+        myId = message.id;
+        return;
+      }
+      const count = message.players.length;
+      status.textContent = `${count} player${count === 1 ? "" : "s"}`;
+      onPlayers(message.players, myId);
+    };
+    socket.onclose = () => {
+      status.textContent = "Reconnecting...";
+      onPlayers([], myId);
+      setTimeout(connect, 1000);
+    };
+  }
+
+  connect();
+  return {
+    move(value) {
+      direction = value;
+      send(String(value));
+    },
+    jump() {
+      send("jump");
+    },
+  };
+}

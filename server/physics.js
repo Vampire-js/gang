@@ -1,0 +1,113 @@
+// Import Phaser's Matter modules directly so Node doesn't need a browser DOM.
+import Engine from "phaser/src/physics/matter-js/lib/core/Engine.js";
+import Bodies from "phaser/src/physics/matter-js/lib/factory/Bodies.js";
+import Body from "phaser/src/physics/matter-js/lib/body/Body.js";
+import Composite from "phaser/src/physics/matter-js/lib/body/Composite.js";
+import { limit, side, worldWidth } from "../world.js";
+
+export const tickRate = 60;
+const moveSpeed = 260 / tickRate;
+const jumpSpeed = 680 / tickRate;
+const climbSpeed = 445 / tickRate;
+
+function approach(distance) {
+  return Math.max(-moveSpeed, Math.min(moveSpeed, distance));
+}
+
+export class LobbyPhysics {
+  constructor() {
+    this.engine = Engine.create({ positionIterations: 16 });
+    this.engine.gravity.y = 1.8;
+
+    // A standing player's center is at y = 0. Positive y points down.
+    const floor = Bodies.rectangle(0, side, worldWidth, side, {
+      isStatic: true,
+      friction: 0,
+    });
+    // Physical walls also stop players pushed by another box.
+    const walls = [-1, 1].map(direction =>
+      Bodies.rectangle(direction * (limit + side), 0, side, worldWidth, {
+        isStatic: true,
+        friction: 0,
+      })
+    );
+    Composite.add(this.engine.world, [floor, ...walls]);
+  }
+
+  spawn(x) {
+    const body = Bodies.rectangle(x, 0, side, side, {
+      friction: 0,
+      frictionAir: 0,
+      inertia: Infinity,
+    });
+    Composite.add(this.engine.world, body);
+    return body;
+  }
+
+  remove(body) {
+    Composite.remove(this.engine.world, body);
+  }
+
+  isGrounded(body) {
+    if (body.velocity.y < -0.01) return false;
+    return this.engine.pairs.list.some(({ isActive, collision }) => {
+      if (!isActive) return false;
+      // Matter's normal points from body B toward body A.
+      const { bodyA, bodyB, normal } = collision;
+      return (bodyA === body && normal.y < -0.5) ||
+             (bodyB === body && normal.y > 0.5);
+    });
+  }
+
+  jump(body) {
+    if (this.isGrounded(body)) {
+      Body.setVelocity(body, { x: body.velocity.x, y: -jumpSpeed });
+    }
+  }
+
+  startClimb(player) {
+    const { body, direction } = player;
+    if (!direction || !this.isGrounded(body)) return;
+
+    for (const { isActive, collision } of this.engine.pairs.list) {
+      if (!isActive || Math.abs(collision.normal.x) < 0.5) continue;
+      const { bodyA, bodyB } = collision;
+      if (body !== bodyA && body !== bodyB) continue;
+      const target = body === bodyA ? bodyB : bodyA;
+      if (target.isStatic || !this.isGrounded(target)) continue;
+      if (Math.sign(target.position.x - body.position.x) !== direction) continue;
+
+      player.climb = { target, direction };
+      Body.setVelocity(body, { x: 0, y: -climbSpeed });
+      return;
+    }
+  }
+
+  step(players) {
+    for (const player of players) {
+      const { body, direction } = player;
+      if (player.climb) {
+        const { target, direction: climbDirection } = player.climb;
+        if (this.isGrounded(body) || direction === -climbDirection ||
+            !this.engine.world.bodies.includes(target)) {
+          player.climb = null;
+        }
+      } else {
+        this.startClimb(player);
+      }
+
+      const x = body.position.x;
+      let speed = direction * moveSpeed;
+      if (player.climb) {
+        // Rise alongside the box before moving over it, even if the key is released.
+        const top = player.climb.target.position;
+        speed = body.position.y <= top.y - side ? approach(top.x - x) : 0;
+      } else if (!direction) {
+        // On release, finish rolling onto the nearest flat face.
+        speed = approach(Math.round(x / side) * side - x);
+      }
+      Body.setVelocity(body, { x: speed, y: body.velocity.y });
+    }
+    Engine.update(this.engine, 1000 / tickRate);
+  }
+}
