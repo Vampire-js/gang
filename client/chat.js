@@ -1,5 +1,11 @@
 import { maxChatLength } from "../world.js";
 
+export function clearChat() {
+  document.querySelector("#messages").replaceChildren();
+  document.querySelector("#chat input").value = "";
+  document.querySelector("#chat-hint").classList.remove("unread");
+}
+
 export function setupChat(send, stopMoving) {
   const panel = document.querySelector("#chat");
   const input = panel.querySelector("input");

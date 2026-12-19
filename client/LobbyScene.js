@@ -1,8 +1,10 @@
 import Phaser from "phaser";
-import { side, worldWidth } from "../world.js";
+import { lobby, side, worldWidth } from "../world.js";
+import { levels } from "../levels.js";
 import { connectLobby } from "./connection.js";
 import { Player } from "./Player.js";
-import { setupChat } from "./chat.js";
+import { clearChat, setupChat } from "./chat.js";
+import { setupRooms } from "./rooms.js";
 
 export class LobbyScene extends Phaser.Scene {
   constructor(name) {
@@ -17,6 +19,9 @@ export class LobbyScene extends Phaser.Scene {
     this.ground = this.add.tileSprite(0, 0, 1, 16, "ground").setOrigin(0);
     this.markers = this.add.graphics();
     this.world = this.add.container();
+    this.layout = lobby;
+    this.door = this.add.graphics();
+    this.world.add(this.door);
     this.dust = this.add.particles(0, 0, "dust", {
       emitting: false,
       lifespan: { min: 220, max: 340 },
@@ -33,8 +38,12 @@ export class LobbyScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.cameraTarget, true, 0.12, 1);
     this.scale.on("resize", this.resize, this);
 
-    const receiveChat = setupChat(text => this.connection.chat(text), () => this.stopMoving());
-    this.connection = connectLobby(this.playerName, this.syncPlayers.bind(this), receiveChat);
+    const stopMoving = () => this.stopMoving();
+    const receiveChat = setupChat(text => this.connection.chat(text), stopMoving);
+    this.rooms = setupRooms(input => this.connection.send(input), stopMoving);
+    this.connection = connectLobby(
+      this.playerName, this.syncRoom.bind(this), receiveChat, this.rooms.showError,
+    );
     this.bindControls();
   }
 
@@ -65,7 +74,8 @@ export class LobbyScene extends Phaser.Scene {
   resize({ width, height }) {
     const floor = Math.round(height * 0.75);
     const scale = Math.min(1, height / 400);
-    const lobbyWidth = Math.max(width, worldWidth * scale);
+    const layoutWidth = worldWidth(this.layout);
+    const lobbyWidth = Math.max(width, layoutWidth * scale);
     const left = -lobbyWidth / 2;
     this.floorFill.setPosition(left, floor).setDisplaySize(lobbyWidth, height - floor);
     this.ground.setPosition(left, floor).setSize(lobbyWidth, 16);
@@ -73,14 +83,28 @@ export class LobbyScene extends Phaser.Scene {
 
     // Floor ticks give a sense of movement even when playing alone.
     this.markers.clear().fillStyle(0x888888);
-    for (let x = 0; x < worldWidth / 2; x += side * 5) {
+    for (let x = 0; x < layoutWidth / 2; x += side * 5) {
       const length = x === 0 ? 18 : 9;
       this.markers.fillRect(x * scale - 1, floor + 16, 2, length);
       this.markers.fillRect(-x * scale - 1, floor + 16, 2, length);
     }
 
     this.cameras.main.setBounds(left, 0, lobbyWidth, height);
-    this.cameraTarget.set((this.localPlayer?.x ?? 0) * scale, height / 2);
+    this.cameraTarget.set((this.followedPlayer?.x ?? 0) * scale, height / 2);
+  }
+
+  loadLayout(layout) {
+    this.layout = layout;
+    this.dust.killAll();
+    this.door.clear();
+    if (layout.door) {
+      const { x, width, height } = layout.door;
+      const left = x - width / 2;
+      this.door.fillStyle(0x111111).fillRect(left, -height, width, height);
+      this.door.fillStyle(0xffffff).fillRect(left + 5, 5 - height, width - 10, height - 5);
+      this.door.fillStyle(0x111111).fillCircle(left + width - 14, -height / 2, 4);
+    }
+    this.resize(this.scale.gameSize);
   }
 
   bindControls() {
@@ -118,7 +142,18 @@ export class LobbyScene extends Phaser.Scene {
     for (const hint of document.querySelectorAll("kbd")) hint.classList.remove("pressed");
   }
 
-  syncPlayers(states, myId) {
+  syncRoom(room, states, myId) {
+    const changedRoom = room?.code !== this.room?.code;
+    const changedLevel = changedRoom || room?.level !== this.room?.level;
+    if (changedRoom) clearChat();
+    if (changedLevel) {
+      this.stopMoving();
+      this.loadLayout(levels[room?.level] ?? lobby);
+    }
+    if (changedLevel || this.players.size !== states.length) {
+      this.rooms.update(room, states, myId);
+    }
+    this.room = room;
     const activeIds = new Set(states.map(state => state.id));
     for (const [id, player] of this.players) {
       if (!activeIds.has(id)) {
@@ -134,16 +169,20 @@ export class LobbyScene extends Phaser.Scene {
         this.world.add(player);
         this.players.set(id, player);
       }
-      if (player.y < 0 && y === 0) {
+      if (!changedLevel && player.y < 0 && y === 0) {
         this.dust.explode(6, x - side / 2, 0);
         this.dust.explode(6, x + side / 2, 0);
       }
       player.moveTo(x, y);
     }
-    this.localPlayer = this.players.get(myId);
-    if (this.localPlayer) {
-      this.world.bringToTop(this.localPlayer);
-      this.cameraTarget.x = this.localPlayer.x * this.world.scaleX;
+    const local = this.players.get(myId);
+    if (local) this.world.bringToTop(local);
+    this.followedPlayer = local ?? this.players.values().next().value;
+    if (this.followedPlayer) {
+      this.cameraTarget.x = this.followedPlayer.x * this.world.scaleX;
+      if (changedLevel || !local) {
+        this.cameras.main.centerOn(this.cameraTarget.x, this.cameraTarget.y);
+      }
     }
   }
 }

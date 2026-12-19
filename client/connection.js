@@ -1,4 +1,4 @@
-export function connectLobby(name, onPlayers, onChat) {
+export function connectLobby(name, onState, onChat, onRoomError) {
   const status = document.querySelector("#status");
   const protocol = location.protocol === "https:" ? "wss" : "ws";
   let socket;
@@ -19,6 +19,10 @@ export function connectLobby(name, onPlayers, onChat) {
     };
     socket.onmessage = event => {
       const message = JSON.parse(event.data);
+      if (message.type === "roomError") {
+        onRoomError(message.error);
+        return;
+      }
       if (message.type === "chat") {
         onChat(message, myId);
         return;
@@ -27,19 +31,20 @@ export function connectLobby(name, onPlayers, onChat) {
         myId = message.id;
         return;
       }
-      const count = message.players.length;
+      const count = message.room.count;
       status.textContent = `${count} player${count === 1 ? "" : "s"}`;
-      onPlayers(message.players, myId);
+      onState(message.room, message.players, myId);
     };
     socket.onclose = () => {
       status.textContent = "Reconnecting...";
-      onPlayers([], myId);
+      onState(null, [], myId);
       setTimeout(connect, 1000);
     };
   }
 
   connect();
   return {
+    send,
     chat(text) {
       if (socket.readyState !== WebSocket.OPEN) return false;
       send(`chat:${text}`);

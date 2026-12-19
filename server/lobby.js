@@ -1,71 +1,75 @@
-import { WebSocket, WebSocketServer } from "ws";
-import { limit, maxChatLength, side, validName } from "../world.js";
-import { LobbyPhysics, tickRate } from "./physics.js";
-
-function spawnX(players) {
-  for (let distance = 0; distance <= limit; distance += side * 2) {
-    for (const x of [distance, -distance]) {
-      if (players.every(player => Math.abs(player.body.position.x - x) >= side)) {
-        return x;
-      }
-    }
-  }
-  return 0;
-}
-
-function snapshot({ id, metadata, body }) {
-  return {
-    id,
-    metadata,
-    x: Math.round(body.position.x),
-    y: Math.round(body.position.y),
-  };
-}
+import { randomInt } from "node:crypto";
+import { WebSocketServer } from "ws";
+import { maxChatLength, roomSize, validName } from "../world.js";
+import { tickRate } from "./physics.js";
+import { Room } from "./Room.js";
 
 export function attachLobby({ httpServer }) {
   const lobby = new WebSocketServer({ noServer: true, maxPayload: 1024 });
-  const physics = new LobbyPhysics();
-  const players = new Map();
+  const publicLobby = new Room();
+  const rooms = new Map();
   let nextId = 1;
-  let lastState;
 
-  function broadcast(message) {
-    for (const client of players.keys()) {
-      if (client.readyState === WebSocket.OPEN) client.send(message);
-    }
+  function createRoom(name) {
+    let code;
+    do {
+      code = String(randomInt(100000, 1000000));
+    } while (rooms.has(code));
+    const room = new Room(code, name);
+    rooms.set(code, room);
+    return room;
   }
 
   function join(client, name) {
-    const x = spawnX([...players.values()]);
-    const player = {
-      id: nextId++,
-      metadata: { name },
-      body: physics.spawn(x),
-      direction: 0,
-      jumpHeld: false,
-    };
-    players.set(client, player);
+    const player = { id: nextId++, metadata: { name } };
+    let room = publicLobby;
     client.send(JSON.stringify({ id: player.id }));
+    room.add(client, player);
+
+    function leave() {
+      room.remove(client);
+      if (room.code && !room.players.size) rooms.delete(room.code);
+    }
+
+    function transfer(destination) {
+      leave();
+      room = destination;
+      room.add(client, player);
+    }
+
+    function reject(error) {
+      client.send(JSON.stringify({ type: "roomError", error }));
+    }
 
     client.on("message", data => {
       const input = data.toString();
       if (input.startsWith("chat:")) {
         const text = input.slice(5).trim();
         if (!text || text.length > maxChatLength || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(text)) return;
-        broadcast(JSON.stringify({ type: "chat", senderId: player.id, name: player.metadata.name, text }));
+        room.broadcast(JSON.stringify({ type: "chat", senderId: player.id, name: player.metadata.name, text }));
+      } else if (input.startsWith("create:") && !room.code) {
+        const roomName = input.slice(7).trim();
+        if (!validName(roomName)) return reject("Enter a valid room name.");
+        transfer(createRoom(roomName));
+      } else if (input.startsWith("enter:") && !room.code) {
+        const destination = rooms.get(input.slice(6));
+        if (!destination) return reject("Room not found. Check the ID.");
+        if (destination.players.size >= roomSize) return reject("This room is full.");
+        transfer(destination);
+      } else if (input === "leave" && room.code) {
+        transfer(publicLobby);
+      } else if (!player.body) {
+        return;
       } else if (input === "jump") {
         player.jumpHeld = true;
-        physics.jump(player);
+        room.physics.jump(player);
       } else if (input === "releaseJump") {
         player.jumpHeld = false;
       } else if (["-1", "0", "1"].includes(input)) {
         player.direction = Number(input);
       }
     });
-    client.on("close", () => {
-      physics.remove(player.body);
-      players.delete(client);
-    });
+    client.on("close", leave);
   }
 
   function onConnection(client) {
@@ -88,13 +92,8 @@ export function attachLobby({ httpServer }) {
   });
 
   const timer = setInterval(() => {
-    if (!players.size) return;
-    physics.step(players.values());
-    const state = JSON.stringify({ players: Array.from(players.values(), snapshot) });
-    if (state === lastState) return;
-    lastState = state;
-
-    broadcast(state);
+    publicLobby.tick();
+    for (const room of rooms.values()) room.tick();
   }, 1000 / tickRate);
 
   httpServer.once("close", () => {

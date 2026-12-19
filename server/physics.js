@@ -3,7 +3,7 @@ import Engine from "phaser/src/physics/matter-js/lib/core/Engine.js";
 import Bodies from "phaser/src/physics/matter-js/lib/factory/Bodies.js";
 import Body from "phaser/src/physics/matter-js/lib/body/Body.js";
 import Composite from "phaser/src/physics/matter-js/lib/body/Composite.js";
-import { limit, side, worldWidth } from "../world.js";
+import { side, worldWidth } from "../world.js";
 
 export const tickRate = 60;
 const moveSpeed = 260 / tickRate;
@@ -14,19 +14,21 @@ function approach(distance) {
   return Math.max(-moveSpeed, Math.min(moveSpeed, distance));
 }
 
-export class LobbyPhysics {
-  constructor() {
+export class Physics {
+  constructor(layout) {
+    const { limit } = layout;
+    const width = worldWidth(layout);
     this.engine = Engine.create({ positionIterations: 16 });
     this.engine.gravity.y = 1.8;
 
     // A standing player's center is at y = 0. Positive y points down.
-    const floor = Bodies.rectangle(0, side, worldWidth, side, {
+    const floor = Bodies.rectangle(0, side, width, side, {
       isStatic: true,
       friction: 0,
     });
     // Physical walls also stop players pushed by another box.
     const walls = [-1, 1].map(direction =>
-      Bodies.rectangle(direction * (limit + side), 0, side, worldWidth, {
+      Bodies.rectangle(direction * (limit + side), 0, side, width, {
         isStatic: true,
         friction: 0,
       })

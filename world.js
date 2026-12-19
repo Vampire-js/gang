@@ -1,6 +1,10 @@
 export const side = 44;
-export const limit = 60 * side;
-export const worldWidth = 2 * limit + side + 8;
+export const lobby = { limit: 60 * side };
+export const roomSize = 2;
+
+export function worldWidth(layout) {
+  return 2 * layout.limit + side + 8;
+}
 export const maxNameLength = 16;
 export const maxChatLength = 200;
 
