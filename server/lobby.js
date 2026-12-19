@@ -21,7 +21,11 @@ export function attachLobby({ httpServer }) {
   }
 
   function join(client, name) {
-    const player = { id: nextId++, metadata: { name } };
+    const player = {
+      id: nextId++,
+      metadata: { name },
+      returnToLobby: () => transfer(publicLobby),
+    };
     let room = publicLobby;
     client.send(JSON.stringify({ id: player.id }));
     room.add(client, player);
@@ -57,7 +61,11 @@ export function attachLobby({ httpServer }) {
         if (destination.players.size >= roomSize) return reject("This room is full.");
         transfer(destination);
       } else if (input === "leave" && room.code) {
-        transfer(publicLobby);
+        player.returnToLobby();
+      } else if (/^kick:\d+$/.test(input)) {
+        room.kick(player, Number(input.slice(5)));
+      } else if (/^start:\d+$/.test(input)) {
+        room.start(player, Number(input.slice(6)));
       } else if (!player.body) {
         return;
       } else if (input === "jump") {

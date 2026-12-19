@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="600" viewBox="0 0 1440 600" fill="none" stroke="#514d45" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <pattern id="shade" width="13" height="17" patternUnits="userSpaceOnUse">
+      <path d="M-3 9 6-3M0 17 13 0M7 20 16 8M2 9l5-6" stroke-width=".9" opacity=".45"/>
+    </pattern>
+    <filter id="pencil">
+      <feTurbulence type="fractalNoise" baseFrequency=".055 .09" numOctaves="3" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <g id="cloud" stroke-width="1.7" filter="url(#pencil)">
+      <path d="M0 0 Q3-18 23-16 C22-44 51-48 62-33 C75-76 127-67 129-27 Q155-34 161-11 Q181-14 186 0 Q89-4 0 0Z"/>
+      <path d="M-9 2 78 0 194 2M12 8 58 6M94 9 147 7M67-36Q78-66 102-59 M23-14Q27-42 49-39"/>
+      <path d="M3-1 18-13 19-3 38-21 31-4 48-12 44-3 68-18 58-2 84-9 80-1Z" fill="url(#shade)" stroke="none"/>
+    </g>
+  </defs>
+  <g opacity=".46">
+    <use xlink:href="#cloud" transform="translate(87 266) scale(.84)"/>
+    <use xlink:href="#cloud" transform="translate(474 134) scale(.54)"/>
+    <use xlink:href="#cloud" transform="translate(1042 208) scale(1.05)"/>
+    <use xlink:href="#cloud" transform="translate(1311 314) scale(.47)"/>
+  </g>
+</svg>

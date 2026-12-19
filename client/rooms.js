@@ -1,4 +1,4 @@
-import { maxNameLength, validName } from "../world.js";
+import { maxNameLength, roomSize, validName } from "../world.js";
 import { levels } from "../levels.js";
 
 export function setupRooms(send, stopMoving) {
@@ -10,7 +10,50 @@ export function setupRooms(send, stopMoving) {
   const error = document.querySelector("#room-error");
   const roomCode = document.querySelector("#room-code");
   const progress = document.querySelector("#progress");
+  const roster = document.querySelector("#roster");
+  const members = document.querySelector("#members");
+  const start = document.querySelector("#start-game");
+  const picker = document.querySelector("#level-picker");
   name.maxLength = maxNameLength;
+
+  start.onclick = () => {
+    stopMoving();
+    picker.showModal();
+  };
+  picker.onkeydown = picker.onkeyup = event => event.stopPropagation();
+  document.querySelector("#cancel-level").onclick = () => picker.close();
+  levels.forEach((level, index) => {
+    const button = document.createElement("button");
+    button.textContent = `${index + 1}. ${level.name}`;
+    button.onclick = () => send(`start:${index}`);
+    document.querySelector("#level-list").append(button);
+  });
+
+  function updateRoster(room, myId) {
+    const isHost = myId === room.hostId;
+    document.querySelector("#member-count").textContent = `${room.count}/${roomSize}`;
+    members.replaceChildren();
+    for (const member of room.members) {
+      const row = document.createElement("li");
+      const name = document.createElement("span");
+      name.textContent = member.name + (member.id === myId ? " (you)" : "");
+      row.append(name);
+      if (member.id === room.hostId) {
+        const badge = document.createElement("small");
+        badge.textContent = "Host";
+        row.append(badge);
+      } else if (isHost) {
+        const kick = document.createElement("button");
+        kick.textContent = "Kick";
+        kick.setAttribute("aria-label", `Kick ${member.name}`);
+        kick.onclick = () => send(`kick:${member.id}`);
+        row.append(kick);
+      }
+      members.append(row);
+    }
+    start.hidden = !isHost;
+    start.disabled = room.count < roomSize;
+  }
 
   function open(creating) {
     stopMoving();
@@ -72,6 +115,9 @@ export function setupRooms(send, stopMoving) {
       error.textContent = message;
     },
     update(room, players, myId) {
+      picker.close();
+      roster.hidden = !room?.code || (room.level !== null && players.length > 0);
+      if (!roster.hidden) updateRoster(room, myId);
       document.querySelector("#rooms").hidden = !room;
       if (!room || room.code) dialog.close();
       if (!room) return;
@@ -81,7 +127,8 @@ export function setupRooms(send, stopMoving) {
       roomCode.textContent = room.code;
       document.querySelector("#room-title").textContent = room.name;
       if (room.level === null) {
-        progress.textContent = "Waiting for a second player";
+        if (room.count < roomSize) progress.textContent = "Waiting for a second player";
+        else progress.textContent = myId === room.hostId ? "Ready to start" : "Waiting for the host";
       } else if (!players.length) {
         progress.textContent = "Level complete!";
       } else if (!players.some(player => player.id === myId)) {

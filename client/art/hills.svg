@@ -12,25 +12,12 @@
       <path d="M-1-111 -19-76 -9-82 -26-53 -13-59 -34-25 -2-35Z" fill="url(#shade)"/>
       <path d="M-2-98 -11-81M0-90 -17-65M-1-83 -21-55M-3-69 -19-48M-3-62 -26-35M0-56 -21-33M0-47 -9-37M4-80 11-67M6-60 14-46M4-54 20-33M11-51 25-32M-8-2 8-1" opacity=".65"/>
     </g>
-    <g id="cloud" stroke-width="1.7">
-      <path d="M0 0 Q3-18 23-16 C22-44 51-48 62-33 C75-76 127-67 129-27 Q155-34 161-11 Q181-14 186 0 Q89-4 0 0Z"/>
-      <path d="M-9 2 78 0 194 2M12 8 58 6M94 9 147 7M67-36Q78-66 102-59 M23-14Q27-42 49-39"/>
-      <path d="M3-1 18-13 19-3 38-21 31-4 48-12 44-3 68-18 58-2 84-9 80-1Z" fill="url(#shade)" stroke="none"/>
-    </g>
     <g id="bird" stroke-width="2.4">
       <path d="M0 0 Q12 0 17 11 Q23-3 37-4 M5 1 17 9 23 2"/>
     </g>
   </defs>
   <g filter="url(#pencil)">
     <g opacity=".46">
-      <g transform="translate(301 185)">
-        <circle r="40" fill="url(#shade)" stroke-width="2"/>
-        <path d="M-38 21 C-58-23 -5-64 27-32 S41 43 -5 42 M-48 2 -69 4M-44-21 -58-28M-26-41 -36-57M-4-50 -7-73M17-47 22-61M38-33 53-49M49-9 68-15M48 14 64 21M34 36 48 51M12 49 16 66M-14 49 -20 69M-33 36 -46 50M-45 21 -59 30" stroke-width="2"/>
-      </g>
-      <use xlink:href="#cloud" transform="translate(87 266) scale(.84)"/>
-      <use xlink:href="#cloud" transform="translate(474 134) scale(.54)"/>
-      <use xlink:href="#cloud" transform="translate(1042 208) scale(1.05)"/>
-      <use xlink:href="#cloud" transform="translate(1311 314) scale(.47)"/>
       <use xlink:href="#bird" transform="translate(881 235) rotate(-12) scale(.8)"/>
       <use xlink:href="#bird" transform="translate(929 204) rotate(8) scale(.6)"/>
       <use xlink:href="#bird" transform="translate(954 250) scale(.45)"/>

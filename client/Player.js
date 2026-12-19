@@ -6,13 +6,20 @@ export class Player extends Phaser.GameObjects.Container {
     super(scene, 0, 0);
     this.sprite = scene.add.sprite(0, 0, "square");
     this.eyes = scene.add.container();
-    this.pupils = [];
-    for (const x of [-8, 8]) {
-      const eye = scene.add.circle(x, 0, 7, 0xfffef9).setStrokeStyle(2, 0x282724);
-      const pupil = scene.add.circle(x, 0, 3, 0x282724);
-      this.eyes.add([eye, pupil]);
-      this.pupils.push({ pupil, eye });
-    }
+    this.expression = { roll: 0, scowl: 0 };
+    this.mood = "idle";
+    this.isLocal = isLocal;
+    // The blink pivots around the middle of the drawn eyes, not the whole square.
+    this.eyeOutline = scene.add.image(0, 0, "eyes").setOrigin(0.5, 80 / 183);
+    this.pupils = scene.add.image(0, 0, "pupils").setOrigin(0.5, 80 / 183);
+    this.eyeOutline.setDisplaySize(side, side);
+    this.pupils.setDisplaySize(side, side);
+    this.eyes.add([this.eyeOutline, this.pupils]);
+    this.brows = scene.add.graphics();
+    this.brows.lineStyle(3, 0x282724);
+    this.brows.lineBetween(-15, -10, -2, -4);
+    this.brows.lineBetween(2, -4, 15, -10);
+    this.eyes.add(this.brows);
     this.label = scene.add.text(0, 0, name, {
       fontFamily: '"Patrick Hand", cursive',
       fontSize: "18px",
@@ -25,7 +32,24 @@ export class Player extends Phaser.GameObjects.Container {
     this.add([this.sprite, this.eyes, this.label, this.arrow]);
     this.setSkin("square");
     this.scheduleBlink();
-    this.once("destroy", () => scene.tweens.killTweensOf(this.eyes));
+    this.once("destroy", () => scene.tweens.killTweensOf([this.eyes, this.expression]));
+  }
+
+  setMood(mood) {
+    if (this.mood === mood) return;
+    this.mood = mood;
+    // Leave space for the player standing where the name would normally be.
+    this.label.setVisible(mood === "idle");
+    this.arrow.setVisible(this.isLocal && mood === "idle");
+    this.scene.tweens.killTweensOf(this.expression);
+    this.scene.tweens.add({
+      targets: this.expression,
+      roll: mood === "idle" ? 0 : Math.PI,
+      scowl: mood === "angry" ? 1 : 0,
+      duration: mood === "annoyed" ? 480 : 180,
+      ease: mood === "angry" ? "Back.Out" : "Sine.InOut",
+      onUpdate: () => this.updateEyes(),
+    });
   }
 
   scheduleBlink() {
@@ -57,11 +81,22 @@ export class Player extends Phaser.GameObjects.Container {
     const angle = x / side * Math.PI / 2;
     const radius = side / 2 * (Math.abs(Math.sin(angle)) + Math.abs(Math.cos(angle)));
     this.sprite.setOrigin(0.5).setRotation(angle).setY(-radius);
-    this.eyes.setRotation(angle).setPosition(5 * Math.sin(angle), -radius - 5 * Math.cos(angle));
+    this.updateEyes();
+  }
 
-    // Counter-rotate the downward offset so gravity always pulls toward the floor.
-    for (const { pupil, eye } of this.pupils) {
-      pupil.setPosition(eye.x + 3 * Math.sin(angle), eye.y + 3 * Math.cos(angle));
-    }
+  updateEyes() {
+    const { roll, scowl } = this.expression;
+    // Face the player overhead even when resting on a rotated side.
+    const angle = this.mood === "idle" ? this.sprite.rotation : 0;
+    const offset = side * (0.5 - this.eyeOutline.originY);
+    this.eyes.setRotation(angle).setPosition(offset * Math.sin(angle), this.sprite.y - offset * Math.cos(angle));
+    this.brows.setAlpha(scowl).setY(4 * (scowl - 1));
+    // The artwork already looks down and slightly right at rest.
+    const gaze = angle + roll;
+    this.eyeOutline.displayHeight = side * (1 - 0.2 * scowl);
+    this.pupils.setPosition(
+      1.5 * (Math.cos(gaze) - 1) + 1.6 * Math.sin(gaze),
+      3 * (Math.cos(gaze) - 1) + 3 * scowl,
+    );
   }
 }

@@ -3,12 +3,14 @@ import { lobby, side, worldWidth } from "../world.js";
 import { levels } from "../levels.js";
 import { connectLobby } from "./connection.js";
 import { Player } from "./Player.js";
+import { loadPlayerFace } from "./playerArt.js";
 import { LobbyWind } from "./LobbyWind.js";
 import { clearChat, setupChat } from "./chat.js";
 import { setupRooms } from "./rooms.js";
 import squareArt from "./art/square.svg";
 import groundArt from "./art/ground.svg";
 import doorArt from "./art/door.svg";
+import musicTrack from "./art/music/gang.mp3";
 
 export class LobbyScene extends Phaser.Scene {
   constructor(name) {
@@ -18,11 +20,14 @@ export class LobbyScene extends Phaser.Scene {
 
   preload() {
     this.load.image("square", squareArt);
+    loadPlayerFace(this.load);
     this.load.image("ground", groundArt);
     this.load.image("door", doorArt);
+    this.load.audio("gang", musicTrack);
   }
 
   create() {
+    if (this.cache.audio.exists("gang")) this.playMusic();
     this.players = new Map();
     this.wind = new LobbyWind(this);
     this.ground = this.add.tileSprite(0, 0, 1, 36, "ground").setOrigin(0);
@@ -57,6 +62,19 @@ export class LobbyScene extends Phaser.Scene {
       this.playerName, this.syncRoom.bind(this), receiveChat, this.rooms.showError,
     );
     this.bindControls();
+  }
+
+  playMusic() {
+    const music = this.sound.add("gang", { loop: true, volume: 0.15 });
+    const button = document.querySelector("#mute");
+    button.hidden = false;
+    button.onclick = () => {
+      music.setMute(!music.mute);
+      button.setAttribute("aria-pressed", String(music.mute));
+      button.title = music.mute ? "Unmute music" : "Mute music";
+      button.setAttribute("aria-label", button.title);
+    };
+    music.play();
   }
 
   update(time) {
@@ -168,7 +186,7 @@ export class LobbyScene extends Phaser.Scene {
       }
     }
 
-    for (const { id, metadata, x, y } of states) {
+    for (const { id, metadata, x, y, mood } of states) {
       let player = this.players.get(id);
       if (!player) {
         player = new Player(this, metadata.name, id === myId);
@@ -180,6 +198,7 @@ export class LobbyScene extends Phaser.Scene {
         this.dust.explode(6, x + side / 2, 0);
       }
       player.moveTo(x, y);
+      player.setMood(mood);
     }
     const local = this.players.get(myId);
     if (local) this.world.bringToTop(local);

@@ -1,7 +1,17 @@
 #touch-controls { display: none; }
 
 @media (pointer: coarse), (max-width: 700px) {
-  body header { z-index: 1; padding: 14px; pointer-events: none; }
+  body { --heading-height: 70px; --page-margin: 14px; }
+  body .page-heading { width: min(150px, 36vw); }
+  body header { z-index: 1; pointer-events: none; }
+  header .toolbar {
+    bottom: calc(max(5dvh, env(safe-area-inset-bottom)) + clamp(54px, 16dvh, 76px) + 14px);
+    right: max(16px, env(safe-area-inset-right));
+    gap: 10px;
+  }
+  header h1 { font-size: 42px; }
+  body header > div:first-child { gap: 10px; }
+  header #status:not([hidden]) { padding: 3px 7px; }
   header .controls > span, #chat-hint kbd { display: none; }
   header #chat-hint, #chat { pointer-events: auto; }
   header #chat-hint {
@@ -10,7 +20,6 @@
     border-radius: var(--edges);
     background: var(--sheet);
   }
-  header #chat { top: 68px; right: 12px; }
   #rooms {
     bottom: auto;
     top: 14px;

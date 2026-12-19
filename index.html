@@ -11,16 +11,42 @@
       * { box-sizing: border-box; }
       :root {
         --ink: #34322e;
+        --pencil: url("/client/art/pencil.svg") 5 38;
+        cursor: var(--pencil), auto;
         --paper: #faf7ee;
+        --heading-height: 120px;
+        --page-margin: clamp(18px, 4vw, 48px);
         --sheet: #fffdf6;
         --edges: 7px 18px 6px 14px / 14px 6px 15px 6px;
         --shading: repeating-linear-gradient(129deg, #ffffff12 0 1px, transparent 1px 4px);
       }
       body {
         margin: 0;
-        background: var(--paper);
+        background: linear-gradient(var(--paper) 128px, transparent 128px),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0 31px,
+          rgb(83 117 150 / 12%) 31px 32px
+        ) var(--paper);
         color: var(--ink);
         font: 18px/1.25 "Patrick Hand", cursive;
+      }
+      body::before {
+        content: "";
+        position: absolute;
+        inset: 123px 0 auto;
+        height: 3px;
+        border-block: 1px solid rgb(83 117 150 / 32%);
+        pointer-events: none;
+      }
+      .page-heading {
+        position: absolute;
+        top: calc(var(--heading-height) / 2);
+        transform: translateY(-50%);
+        right: var(--page-margin);
+        width: min(190px, 40vw, 26dvh);
+        mix-blend-mode: multiply;
+        pointer-events: none;
       }
       body::after, #room-dialog::after {
         content: "";
@@ -31,10 +57,59 @@
         mix-blend-mode: multiply;
         opacity: .18;
       }
+      main, .sky {
+        --sky-height: 75dvh;
+      }
+      .sky {
+        position: fixed;
+        z-index: -2;
+        inset: 0 0 25dvh;
+        mask: linear-gradient(black 28%, transparent 28%),
+              url("/client/art/sky-mask.svg") center bottom / auto var(--sky-height) repeat-x;
+      }
+      .sky::before, .sky::after {
+        content: "";
+        position: absolute;
+        left: 24%;
+        top: 0;
+        width: calc(var(--sky-height) * .25);
+        aspect-ratio: 1;
+        opacity: .46;
+        transform: translate(-50%, -50%) translateY(23dvh);
+        background: url("/client/art/sun.svg") center / contain no-repeat;
+      }
+      .sky::after {
+        background-image: url("/client/art/moon.svg");
+        transform: translate(-50%, -100%);
+      }
       main {
         width: 100%;
         height: 100dvh;
-        background: url("/client/art/hills.svg") center bottom 25dvh / auto 75dvh repeat-x;
+        background: url("/client/art/hills.svg") center bottom 25dvh / auto var(--sky-height) repeat-x;
+      }
+      main::before {
+        content: "";
+        position: fixed;
+        z-index: -1;
+        --tile-width: calc(var(--sky-height) * 2.4);
+        inset: auto 0 25dvh calc(-1 * var(--tile-width));
+        height: var(--sky-height);
+        background: url("/client/art/clouds.svg") 50vw center / var(--tile-width) 100% repeat-x;
+        background-position-x: calc(50vw - var(--tile-width) / 2);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        main::before { animation: drift 180s linear infinite; }
+        .sky::before, .sky::after { animation: set 90s linear infinite; }
+        .sky::before { animation-delay: -20s; }
+        .sky::after { animation-delay: -65s; }
+      }
+      @keyframes set {
+        from { transform: translate(-50%, -100%); }
+        55%, to { transform: translate(-50%, 75dvh); }
+      }
+      @keyframes drift {
+        /* Move exactly one 1440:600 sky tile for a seamless loop. */
+        to { transform: translateX(var(--tile-width)); }
       }
       main:empty::after {
         content: "";
@@ -45,6 +120,8 @@
         background: url("/client/art/ground.svg");
       }
       canvas { display: block; }
+      input { cursor: var(--pencil), text; }
+      button { cursor: var(--pencil), pointer; }
       #entry {
         position: absolute;
         inset: 0;
@@ -83,19 +160,20 @@
       #entry button {
         background: var(--shading), var(--ink);
         color: var(--sheet);
-        cursor: pointer;
         font-size: 21px;
       }
       button:hover { filter: contrast(.8); }
       :focus-visible { outline: 2px dashed #736956; outline-offset: 3px; }
       header {
         position: absolute;
-        inset-inline: 0;
-        display: flex;
-        align-items: flex-start;
         top: 0;
-        justify-content: space-between;
-        padding: clamp(18px, 4vw, 48px);
+        left: var(--page-margin);
+      }
+      header > div:first-child {
+        height: var(--heading-height);
+        display: flex;
+        align-items: center;
+        gap: 18px;
       }
       h1 {
         margin: 0;
@@ -114,22 +192,27 @@
       }
       #status:not([hidden]) {
         display: inline-block;
-        margin-top: 10px;
         border: 2px solid;
         border-radius: 52% 45% 55% 48%;
         background: var(--paper);
         padding: 4px 14px;
         font-size: 16px;
       }
+      .toolbar {
+        position: fixed;
+        right: var(--page-margin);
+        bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        z-index: 2;
+      }
       .controls:not([hidden]) {
         display: flex;
-        margin-left: auto;
-        gap: 32px;
+        gap: 20px;
       }
-      #fullscreen {
+      #fullscreen, #mute {
         pointer-events: auto;
-        cursor: pointer;
-        margin-left: 12px;
         width: 46px;
         height: 46px;
         padding: 9px;
@@ -138,7 +221,9 @@
         background: var(--sheet);
         color: var(--ink);
       }
-      #fullscreen svg { display: block; }
+      #fullscreen svg, #mute svg { display: block; }
+      #mute[aria-pressed="true"] .waves,
+      #mute[aria-pressed="false"] .cross,
       #fullscreen[aria-pressed="true"] .expand,
       #fullscreen[aria-pressed="false"] .collapse { display: none; }
       .controls > * { display: flex; align-items: center; gap: 6px; }
@@ -149,7 +234,6 @@
         padding: 0;
         color: inherit;
         font: inherit;
-        cursor: pointer;
       }
       .unread::after {
         content: "";
@@ -163,8 +247,9 @@
       }
       #chat {
         position: absolute;
-        top: calc(100% - clamp(18px, 4vw, 48px) + 14px);
-        right: clamp(18px, 4vw, 48px);
+        bottom: calc(100% + 12px);
+        right: 0;
+        z-index: 2;
         width: min(320px, 90vw);
         border: 2px solid #34322ea6;
         border-radius: var(--edges);
@@ -190,7 +275,7 @@
         outline-offset: -2px;
       }
       @media (max-width: 600px) {
-        main { background-size: auto 55dvh; }
+        main, .sky { --sky-height: 55dvh; }
         .controls { flex-direction: column; align-items: flex-end; gap: 12px; }
       }
       kbd {
@@ -211,28 +296,40 @@
     <script type="module" src="/client/main.js"></script>
   </head>
   <body>
+    <img class="page-heading" src="/client/art/top-right.svg" alt="">
     <header>
       <div>
         <h1>gang</h1>
         <span id="status" hidden>Connecting...</span>
       </div>
-      <div class="controls" hidden>
-        <span><kbd id="KeyA">A</kbd><kbd id="KeyD">D</kbd> Move</span>
-        <span><kbd id="Space">Space</kbd> Jump</span>
-        <button id="chat-hint" type="button"><kbd>/</kbd> Chat</button>
+      <div class="toolbar">
+        <div class="controls" hidden>
+          <span><kbd id="KeyA">A</kbd><kbd id="KeyD">D</kbd> Move</span>
+          <span><kbd id="Space">Space</kbd> Jump</span>
+          <button id="chat-hint" type="button"><kbd>/</kbd> Chat</button>
+        </div>
+        <button id="mute" type="button" aria-label="Mute music" title="Mute music" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 9 6 9 12 4 12 20 6 15 2 15Z"/>
+            <path class="waves" d="M16 9Q19 12 16 15 M19 5Q26 12 19 19"/>
+            <path class="cross" d="M16 9 22 15 M22 9 16 15"/>
+          </svg>
+        </button>
+        <button id="fullscreen" type="button" aria-label="Enter fullscreen" title="Enter fullscreen" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path class="expand" d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/>
+            <path class="collapse" d="M3 9H9V3 M15 3V9H21 M21 15H15V21 M9 21V15H3"/>
+          </svg>
+        </button>
+        <form id="chat" hidden>
+          <div id="messages" role="log" aria-label="Lobby chat"></div>
+          <input aria-label="Chat message" autocomplete="off" placeholder="Enter to send, Esc to close">
+        </form>
       </div>
-      <button id="fullscreen" type="button" aria-label="Enter fullscreen" title="Enter fullscreen" aria-pressed="false" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path class="expand" d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/>
-          <path class="collapse" d="M3 9H9V3 M15 3V9H21 M21 15H15V21 M9 21V15H3"/>
-        </svg>
-      </button>
-      <form id="chat" hidden>
-        <div id="messages" role="log" aria-label="Lobby chat"></div>
-        <input aria-label="Chat message" autocomplete="off" placeholder="Enter to send, Esc to close">
-      </form>
     </header>
+    <div class="sky" aria-hidden="true"></div>
     <main id="game" aria-label="Multiplayer waiting lobby"></main>
     <div id="touch-controls" role="group" aria-label="Player controls" hidden>
       <button type="button" data-key="KeyA" aria-label="Move left">
@@ -259,6 +356,16 @@
         <button id="leave-room">Leave room</button>
       </div>
     </section>
+    <aside id="roster" aria-label="Room players" hidden>
+      <h2>Players <span id="member-count"></span></h2>
+      <ul id="members"></ul>
+      <button id="start-game" class="primary">Start</button>
+    </aside>
+    <dialog id="level-picker" aria-labelledby="level-heading">
+      <h2 id="level-heading">Pick a level</h2>
+      <div id="level-list"></div>
+      <button id="cancel-level">Back</button>
+    </dialog>
     <dialog id="room-dialog" aria-labelledby="room-heading">
       <form id="room-form">
         <h2 id="room-heading"></h2>

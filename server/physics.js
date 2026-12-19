@@ -52,6 +52,16 @@ export class Physics {
     Composite.remove(this.engine.world, body);
   }
 
+  supportingBodies() {
+    const supporting = new Set();
+    for (const { isActive, collision } of this.engine.pairs.list) {
+      const { bodyA, bodyB, normal } = collision;
+      if (!isActive || bodyA.isStatic || bodyB.isStatic || Math.abs(normal.y) < 0.5) continue;
+      supporting.add(normal.y > 0 ? bodyA : bodyB);
+    }
+    return supporting;
+  }
+
   isGrounded(body) {
     if (body.velocity.y < -0.01) return false;
     return this.engine.pairs.list.some(({ isActive, collision }) => {

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-76 -76 152 152" fill="none" stroke="#514d45" stroke-width="2" stroke-linecap="round">
+  <defs>
+    <pattern id="shade" width="13" height="17" patternUnits="userSpaceOnUse">
+      <path d="M-3 9 6-3M0 17 13 0M7 20 16 8M2 9l5-6" stroke-width=".9" opacity=".45"/>
+    </pattern>
+  </defs>
+  <circle r="40" fill="url(#shade)"/>
+  <path d="M-38 21 C-58-23 -5-64 27-32 S41 43 -5 42 M-48 2 -69 4M-44-21 -58-28M-26-41 -36-57M-4-50 -7-73M17-47 22-61M38-33 53-49M49-9 68-15M48 14 64 21M34 36 48 51M12 49 16 66M-14 49 -20 69M-33 36 -46 50M-45 21 -59 30"/>
+</svg>

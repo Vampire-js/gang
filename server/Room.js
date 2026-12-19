@@ -1,7 +1,9 @@
 import { WebSocket } from "ws";
 import { levels } from "../levels.js";
 import { lobby, roomSize, side } from "../world.js";
-import { Physics } from "./physics.js";
+import { Physics, tickRate } from "./physics.js";
+
+const angryAfterTicks = 3 * tickRate;
 
 export class Room {
   constructor(code = null, name = "Lobby") {
@@ -27,17 +29,36 @@ export class Room {
     player.climb = null;
     player.direction = 0;
     player.stepTicks = 0;
+    player.supportTicks = 0;
     player.jumpHeld = false;
   }
 
   add(client, player) {
+    this.spawn(player, this.freePosition());
     this.players.set(client, player);
-    if (this.code && this.players.size === roomSize) {
-      this.loadLevel(0);
-    } else {
-      this.spawn(player, this.freePosition());
-    }
     this.publish();
+  }
+
+  // Map insertion order promotes the longest-standing member when the host leaves.
+  get host() {
+    if (this.code) return this.players.values().next().value;
+  }
+
+  get playing() {
+    return this.level && [...this.players.values()].some(player => player.body);
+  }
+
+  start(player, index) {
+    if (player !== this.host || this.playing || this.players.size !== roomSize) return;
+    if (!Number.isInteger(index) || !levels[index]) return;
+    this.loadLevel(index);
+    this.publish();
+  }
+
+  kick(player, id) {
+    if (player !== this.host || this.playing || player.id === id) return;
+    const target = [...this.players.values()].find(member => member.id === id);
+    target?.returnToLobby();
   }
 
   freePosition() {
@@ -55,7 +76,7 @@ export class Room {
     if (player.body) this.physics.remove(player.body);
     player.body = null;
     this.players.delete(client);
-    if (this.code) this.loadLevel(null);
+    if (this.level) this.loadLevel(null);
     this.publish();
   }
 
@@ -64,6 +85,10 @@ export class Room {
     const active = [...this.players.values()].filter(player => player.body);
     if (!active.length) return;
     this.physics.step(active);
+    const supporting = this.physics.supportingBodies();
+    for (const player of active) {
+      player.supportTicks = supporting.has(player.body) ? player.supportTicks + 1 : 0;
+    }
     if (this.level) {
       const door = this.level.door;
       for (const player of active) {
@@ -83,12 +108,22 @@ export class Room {
   publish() {
     // Finishers keep their room membership and chat, but no physical body.
     const players = [];
-    for (const { id, metadata, body } of this.players.values()) {
+    for (const { id, metadata, body, supportTicks } of this.players.values()) {
       if (!body) continue;
-      players.push({ id, metadata, x: Math.round(body.position.x), y: Math.round(body.position.y) });
+      const mood = supportTicks >= angryAfterTicks ? "angry" : supportTicks ? "annoyed" : "idle";
+      players.push({ id, metadata, mood, x: Math.round(body.position.x), y: Math.round(body.position.y) });
     }
     const state = JSON.stringify({
-      room: { code: this.code, name: this.name, level: this.index, count: this.players.size },
+      room: {
+        code: this.code,
+        name: this.name,
+        level: this.index,
+        count: this.players.size,
+        hostId: this.host?.id,
+        members: this.code ? Array.from(this.players.values(), ({ id, metadata }) => ({
+          id, name: metadata.name,
+        })) : undefined,
+      },
       players,
     });
     if (state === this.lastState) return;

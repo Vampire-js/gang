@@ -7,6 +7,15 @@
   text-align: center;
 }
 
+@media (min-width: 701px) and (pointer: fine) and (max-width: 1500px) {
+  #rooms {
+    left: var(--page-margin);
+    width: calc(100vw - 472px - 2 * var(--page-margin));
+    transform: translateY(50%);
+  }
+  #rooms > div:not([hidden]) { justify-content: flex-start; }
+}
+
 #room-actions:not([hidden]), #room-info:not([hidden]), .dialog-actions {
   display: flex;
   flex-wrap: wrap;
@@ -15,7 +24,7 @@
   gap: 12px;
 }
 
-#rooms button, #room-dialog button, #room-dialog input {
+:is(#rooms, #room-dialog, #roster, #level-picker) button, #room-dialog input {
   font: inherit;
   color: var(--ink);
   background: var(--sheet);
@@ -24,19 +33,18 @@
   padding: 10px 16px;
 }
 
-#rooms button, #room-dialog button {
+:is(#rooms, #room-dialog, #roster, #level-picker) button {
   min-height: 44px;
   box-shadow: 1px 2px var(--ink);
-  cursor: pointer;
   touch-action: manipulation;
 }
 
-#rooms .primary, #room-dialog .primary {
+:is(#rooms, #room-dialog, #roster) .primary {
   color: var(--sheet);
   background: var(--shading), var(--ink);
 }
 
-#rooms button:active, #room-dialog button:active {
+:is(#rooms, #room-dialog, #roster, #level-picker) button:active {
   box-shadow: none;
   transform: translateY(3px);
 }
@@ -44,7 +52,7 @@
 #room-title { font: 23px "Caveat Brush", cursive; }
 #progress { font-size: 16px; }
 #room-code { font-size: 19px; letter-spacing: .1em; }
-#room-dialog {
+#room-dialog, #level-picker, #roster {
   width: min(340px, 94vw);
   padding: 22px;
   border: 2px solid;
@@ -53,9 +61,61 @@
   border-radius: var(--edges);
   box-shadow: 2px 3px var(--ink), 6px 7px #34322e23;
 }
-#room-dialog::backdrop { background: #1113; }
+#room-dialog::backdrop, #level-picker::backdrop { background: #1113; }
+#roster {
+  position: absolute;
+  left: clamp(14px, 4vw, 48px);
+  top: 45%;
+  transform: translateY(-50%);
+  width: min(252px, 90vw);
+  padding: 16px;
+  max-height: 50dvh;
+  overflow-y: auto;
+}
+#roster h2, #level-heading {
+  margin: 0;
+  font: 26px "Caveat Brush", cursive;
+}
+#member-count { float: right; }
+#members { list-style: none; padding: 0; margin: 10px 0; }
+#members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px dashed #34322e66;
+  min-height: 44px;
+}
+#members span { overflow-wrap: anywhere; }
+#members button { padding: 3px 10px; min-height: 34px; font-size: 16px; }
+#start-game, #level-list button { width: 100%; }
+#start-game:disabled { opacity: .45; cursor: not-allowed; }
+#level-list { display: grid; gap: 12px; margin: 18px 0; }
+#level-list button { text-align: left; }
+#level-list button:hover { background: var(--shading), var(--ink); color: var(--sheet); }
+@media (max-width: 600px) {
+  #roster { top: 242px; transform: none; max-height: calc(72dvh - 242px); padding: 10px; }
+}
+@media (max-height: 540px) and (min-width: 520px) {
+  #roster { top: 36dvh; transform: none; max-height: 37dvh; width: 210px; padding: 8px; }
+  #rooms:has(#room-info:not([hidden])) {
+    top: 10px;
+    width: calc(100vw - 280px);
+    bottom: auto;
+    transform: translateX(-50%);
+  }
+  #room-info:not([hidden]) { gap: 4px; }
+  #rooms #room-info button { padding: 4px 8px; }
+}
 #room-heading { margin: 0 0 16px; }
 #room-dialog input { width: 100%; margin-top: 6px; }
+@media (min-width: 701px) and (max-height: 680px) and (pointer: fine) {
+  #roster {
+    top: 180px;
+    transform: none;
+    max-height: max(90px, calc(75dvh - 186px));
+  }
+}
 #room-dialog #room-id {
   font-size: 26px;
   letter-spacing: .3em;
