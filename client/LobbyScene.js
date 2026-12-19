@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { side, worldWidth } from "../world.js";
 import { connectLobby } from "./connection.js";
 import { Player } from "./Player.js";
+import { setupChat } from "./chat.js";
 
 export class LobbyScene extends Phaser.Scene {
   constructor(name) {
@@ -32,9 +33,8 @@ export class LobbyScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.cameraTarget, true, 0.12, 1);
     this.scale.on("resize", this.resize, this);
 
-    this.connection = connectLobby(this.playerName, (players, myId) => {
-      this.syncPlayers(players, myId);
-    });
+    const receiveChat = setupChat(text => this.connection.chat(text), () => this.stopMoving());
+    this.connection = connectLobby(this.playerName, this.syncPlayers.bind(this), receiveChat);
     this.bindControls();
   }
 
@@ -108,11 +108,14 @@ export class LobbyScene extends Phaser.Scene {
       });
     }
 
-    this.game.events.on(Phaser.Core.Events.BLUR, () => {
-      this.connection.move(0);
-      this.connection.setJumpHeld(false);
-      for (const hint of document.querySelectorAll("kbd")) hint.classList.remove("pressed");
-    });
+    this.game.events.on(Phaser.Core.Events.BLUR, this.stopMoving, this);
+  }
+
+  stopMoving() {
+    this.input.keyboard.resetKeys();
+    this.connection.move(0);
+    this.connection.setJumpHeld(false);
+    for (const hint of document.querySelectorAll("kbd")) hint.classList.remove("pressed");
   }
 
   syncPlayers(states, myId) {

@@ -1,5 +1,5 @@
 import { WebSocket, WebSocketServer } from "ws";
-import { limit, side, validName } from "../world.js";
+import { limit, maxChatLength, side, validName } from "../world.js";
 import { LobbyPhysics, tickRate } from "./physics.js";
 
 function spawnX(players) {
@@ -23,11 +23,17 @@ function snapshot({ id, metadata, body }) {
 }
 
 export function attachLobby({ httpServer }) {
-  const lobby = new WebSocketServer({ noServer: true, maxPayload: 64 });
+  const lobby = new WebSocketServer({ noServer: true, maxPayload: 1024 });
   const physics = new LobbyPhysics();
   const players = new Map();
   let nextId = 1;
   let lastState;
+
+  function broadcast(message) {
+    for (const client of players.keys()) {
+      if (client.readyState === WebSocket.OPEN) client.send(message);
+    }
+  }
 
   function join(client, name) {
     const x = spawnX([...players.values()]);
@@ -43,7 +49,11 @@ export function attachLobby({ httpServer }) {
 
     client.on("message", data => {
       const input = data.toString();
-      if (input === "jump") {
+      if (input.startsWith("chat:")) {
+        const text = input.slice(5).trim();
+        if (!text || text.length > maxChatLength || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(text)) return;
+        broadcast(JSON.stringify({ type: "chat", senderId: player.id, name: player.metadata.name, text }));
+      } else if (input === "jump") {
         player.jumpHeld = true;
         physics.jump(player);
       } else if (input === "releaseJump") {
@@ -84,9 +94,7 @@ export function attachLobby({ httpServer }) {
     if (state === lastState) return;
     lastState = state;
 
-    for (const client of players.keys()) {
-      if (client.readyState === WebSocket.OPEN) client.send(state);
-    }
+    broadcast(state);
   }, 1000 / tickRate);
 
   httpServer.once("close", () => {

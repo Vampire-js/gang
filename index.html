@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Waiting lobby</title>
+    <title>gang</title>
     <style>
       * { box-sizing: border-box; }
       body {
@@ -31,7 +31,7 @@
         border-radius: 12px;
         box-shadow: 4px 4px;
       }
-      input, button {
+      #entry input, #entry button {
         display: block;
         width: 100%;
         margin-top: 12px;
@@ -40,16 +40,13 @@
         border-radius: 6px;
         font: inherit;
       }
-      button { background: #111; color: white; cursor: pointer; }
-      button:hover { background: #333; }
-      [hidden] { display: none; }
-      header, footer {
+      #entry button { background: #111; color: white; cursor: pointer; }
+      #entry button:hover { background: #333; }
+      header {
         position: absolute;
         inset-inline: 0;
         display: flex;
-        align-items: center;
-      }
-      header {
+        align-items: flex-start;
         top: 0;
         justify-content: space-between;
         padding: clamp(18px, 4vw, 48px);
@@ -59,20 +56,68 @@
         font-size: clamp(20px, 3vw, 30px);
         letter-spacing: -.05em;
       }
-      header span {
+      #status:not([hidden]) {
+        display: inline-block;
+        margin-top: 10px;
         border: 2px solid;
         border-radius: 24px;
         background: white;
         padding: 6px 14px;
         font-size: 14px;
       }
-      footer {
-        bottom: 12%;
-        transform: translateY(50%);
-        justify-content: center;
+      .controls:not([hidden]) {
+        display: flex;
         gap: 32px;
       }
-      footer span { display: flex; align-items: center; gap: 6px; }
+      .controls > * { display: flex; align-items: center; gap: 6px; }
+      #chat-hint {
+        position: relative;
+        background: none;
+        border: 0;
+        padding: 0;
+        font: inherit;
+        cursor: pointer;
+      }
+      .unread::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: -8px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #111;
+      }
+      #chat {
+        position: absolute;
+        top: calc(100% - clamp(18px, 4vw, 48px) + 14px);
+        right: clamp(18px, 4vw, 48px);
+        width: min(320px, 90vw);
+        border: 1px solid #1114;
+        border-radius: 10px;
+        background: #ffffffb8;
+        font: 14px/1.5 system-ui, sans-serif;
+        overflow: hidden;
+      }
+      #messages {
+        height: min(150px, 24dvh);
+        overflow-y: auto;
+        overflow-wrap: anywhere;
+        padding: 10px 12px;
+      }
+      #messages:empty::before { content: "No messages yet"; color: #666; }
+      #chat input {
+        width: 100%;
+        border: 0;
+        border-top: 1px solid #1112;
+        padding: 9px 12px;
+        background: #ffffff80;
+        font: inherit;
+        outline-offset: -2px;
+      }
+      @media (max-width: 600px) {
+        .controls { flex-direction: column; align-items: flex-end; gap: 12px; }
+      }
       kbd {
         min-width: 34px;
         text-align: center;
@@ -90,8 +135,19 @@
   </head>
   <body>
     <header>
-      <h1>Waiting lobby</h1>
-      <span id="status" hidden>Connecting...</span>
+      <div>
+        <h1>gang</h1>
+        <span id="status" hidden>Connecting...</span>
+      </div>
+      <div class="controls" hidden>
+        <span><kbd id="KeyA">A</kbd><kbd id="KeyD">D</kbd> Move</span>
+        <span><kbd id="Space">Space</kbd> Jump</span>
+        <button id="chat-hint" type="button"><kbd>/</kbd> Chat</button>
+      </div>
+      <form id="chat" hidden>
+        <div id="messages" role="log" aria-label="Lobby chat"></div>
+        <input aria-label="Chat message" autocomplete="off" placeholder="Enter to send, Esc to close">
+      </form>
     </header>
     <main id="game" aria-label="Multiplayer waiting lobby"></main>
     <form id="entry">
@@ -99,9 +155,5 @@
       <input id="name" autocomplete="nickname" placeholder="Enter a name" required autofocus>
       <button type="submit">Join lobby</button>
     </form>
-    <footer hidden>
-      <span><kbd id="KeyA">A</kbd><kbd id="KeyD">D</kbd> Move</span>
-      <span><kbd id="Space">Space</kbd> Jump</span>
-    </footer>
   </body>
 </html>

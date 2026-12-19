@@ -18,7 +18,7 @@ entry.addEventListener("submit", event => {
 
   entry.remove();
   document.querySelector("#status").hidden = false;
-  document.querySelector("footer").hidden = false;
+  document.querySelector(".controls").hidden = false;
 
   new Phaser.Game({
     type: Phaser.CANVAS,

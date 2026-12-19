@@ -1,4 +1,4 @@
-export function connectLobby(name, onPlayers) {
+export function connectLobby(name, onPlayers, onChat) {
   const status = document.querySelector("#status");
   const protocol = location.protocol === "https:" ? "wss" : "ws";
   let socket;
@@ -19,6 +19,10 @@ export function connectLobby(name, onPlayers) {
     };
     socket.onmessage = event => {
       const message = JSON.parse(event.data);
+      if (message.type === "chat") {
+        onChat(message, myId);
+        return;
+      }
       if (message.id) {
         myId = message.id;
         return;
@@ -36,6 +40,11 @@ export function connectLobby(name, onPlayers) {
 
   connect();
   return {
+    chat(text) {
+      if (socket.readyState !== WebSocket.OPEN) return false;
+      send(`chat:${text}`);
+      return true;
+    },
     move(value) {
       direction = value;
       send(String(value));
