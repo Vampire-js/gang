@@ -1,13 +1,18 @@
-export function connectLobby(name, onState, onChat, onRoomError) {
+import { setupDebug } from "./debug.js";
+
+export function connectLobby(name, onState, onChat, onRoomError, getFps) {
   const status = document.querySelector("#status");
   const protocol = location.protocol === "https:" ? "wss" : "ws";
   let socket;
   let myId;
   let direction = 0;
   let jumpHeld = false;
+  const debug = setupDebug(status, getFps, () => send("stats"));
 
   function send(input) {
-    if (socket.readyState === WebSocket.OPEN) socket.send(input);
+    if (socket.readyState !== WebSocket.OPEN) return false;
+    socket.send(input);
+    return true;
   }
 
   function connect() {
@@ -21,6 +26,8 @@ export function connectLobby(name, onState, onChat, onRoomError) {
     };
     socket.onmessage = event => {
       const message = JSON.parse(event.data);
+      debug.receive(message, event.data);
+      if (message.type === "stats") return;
       if (message.type === "roomError") {
         onRoomError(message.error);
         return;
@@ -52,6 +59,7 @@ export function connectLobby(name, onState, onChat, onRoomError) {
       onState(room, active, myId);
     };
     socket.onclose = () => {
+      debug.reset();
       status.textContent = "Reconnecting...";
       onState(null, [], myId);
       setTimeout(connect, 1000);

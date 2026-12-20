@@ -62,6 +62,7 @@ export class LobbyScene extends Phaser.Scene {
     this.rooms = setupRooms(input => this.connection.send(input), stopMoving);
     this.connection = connectLobby(
       this.playerName, this.syncRoom.bind(this), receiveChat, this.rooms.showError,
+      () => this.game.loop.actualFps,
     );
     this.bindControls();
   }

@@ -9,6 +9,7 @@ export function attachLobby({ httpServer }) {
   const publicLobby = new Room();
   const rooms = new Map();
   let nextId = 1;
+  let stats = null;
 
   function createRoom(name) {
     let code;
@@ -47,7 +48,9 @@ export function attachLobby({ httpServer }) {
 
     client.on("message", data => {
       const input = data.toString();
-      if (input.startsWith("chat:")) {
+      if (input === "stats") {
+        client.send(JSON.stringify({ type: "stats", stats }));
+      } else if (input.startsWith("chat:")) {
         const text = input.slice(5).trim();
         if (!text || text.length > maxChatLength || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(text)) return;
         room.broadcast(JSON.stringify({ type: "chat", senderId: player.id, name: player.metadata.name, text }));
@@ -100,9 +103,24 @@ export function attachLobby({ httpServer }) {
     }
   });
 
+  let sampleStart = performance.now();
+  let ticks = 0;
+  let work = 0;
+  let peak = 0;
   const timer = setInterval(() => {
+    const start = performance.now();
     publicLobby.tick();
     for (const room of rooms.values()) room.tick();
+    const end = performance.now();
+    ticks++;
+    work += end - start;
+    peak = Math.max(peak, end - start);
+    const elapsed = end - sampleStart;
+    if (elapsed >= 1000) {
+      stats = { hz: ticks * 1000 / elapsed, average: work / ticks, peak };
+      sampleStart = end;
+      ticks = work = peak = 0;
+    }
   }, 1000 / tickRate);
 
   httpServer.once("close", () => {

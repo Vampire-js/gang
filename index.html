@@ -191,12 +191,28 @@
         border-radius: 60% 25% 70% 40%;
       }
       #status:not([hidden]) {
+        pointer-events: auto;
+        color: inherit;
+        font: inherit;
         display: inline-block;
         border: 2px solid;
         border-radius: 52% 45% 55% 48%;
         background: var(--paper);
         padding: 4px 14px;
         font-size: 16px;
+      }
+      #debug {
+        position: fixed;
+        top: var(--heading-height);
+        right: var(--page-margin);
+        z-index: 3;
+        pointer-events: none;
+        margin: 0;
+        padding: 9px 13px;
+        background: #fffdf6eb;
+        border: 2px solid var(--ink);
+        border-radius: var(--edges);
+        font: 13px/1.4 monospace;
       }
       .toolbar {
         position: fixed;
@@ -299,7 +315,8 @@
     <header>
       <div>
         <h1>gang</h1>
-        <span id="status" hidden>Connecting...</span>
+        <button id="status" type="button" title="Toggle performance stats (F3)"
+                aria-controls="debug" aria-expanded="false" hidden>Connecting...</button>
       </div>
       <div class="toolbar">
         <div class="controls" hidden>
@@ -328,6 +345,7 @@
         </form>
       </div>
     </header>
+    <pre id="debug" hidden></pre>
     <div class="sky" aria-hidden="true"></div>
     <main id="game" aria-label="Multiplayer waiting lobby"></main>
     <div id="touch-controls" role="group" aria-label="Player controls" hidden>
