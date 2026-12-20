@@ -4,6 +4,7 @@ import Bodies from "phaser/src/physics/matter-js/lib/factory/Bodies.js";
 import Body from "phaser/src/physics/matter-js/lib/body/Body.js";
 import Composite from "phaser/src/physics/matter-js/lib/body/Composite.js";
 import { side, worldWidth } from "../world.js";
+import { bridgeSteps } from "../levels.js";
 
 export const tickRate = 60;
 const moveSpeed = 260 / tickRate;
@@ -17,17 +18,34 @@ function approach(distance) {
 }
 
 export class Physics {
-  constructor(layout) {
+  constructor(layout, powers = new Map()) {
+    this.powers = powers;
     const { limit } = layout;
     const width = worldWidth(layout);
     this.engine = Engine.create({ positionIterations: 16 });
     this.engine.gravity.y = 1.8;
 
     // A standing player's center is at y = 0. Positive y points down.
-    const floor = Bodies.rectangle(0, side, width, side, {
-      isStatic: true,
-      friction: 0,
-    });
+    this.bridge = layout.bridge;
+    this.course = layout.course;
+    this.courseTick = 0;
+    this.offset = 0;
+    this.movers = new Map();
+    this.spawns = layout.spawns;
+    this.stairsOpen = false;
+    this.platforms = [];
+    if (this.bridge) {
+      const { left, right, rise } = this.bridge;
+      this.platform(-width / 2, left + width / 2, -rise);
+      this.platform(right, width / 2 - right, 0);
+    } else if (this.course) {
+      for (const { left, width, y, direction } of this.course.platforms) {
+        const floor = this.platform(left, width, y, side / 2);
+        if (direction) this.movers.set(floor, direction);
+      }
+    } else {
+      this.platform(-width / 2, width, 0);
+    }
     // Physical walls also stop players pushed by another box.
     const walls = [-1, 1].map(direction =>
       Bodies.rectangle(direction * (limit + side), 0, side, width, {
@@ -35,11 +53,51 @@ export class Physics {
         friction: 0,
       })
     );
-    Composite.add(this.engine.world, [floor, ...walls]);
+    Composite.add(this.engine.world, walls);
+  }
+
+  platform(left, width, y, depth = side * 5) {
+    const floor = Bodies.rectangle(left + width / 2, y + side / 2 + depth / 2, width, depth, {
+      isStatic: true,
+      friction: 0,
+    });
+    Composite.add(this.engine.world, floor);
+    this.platforms.push(floor);
+    return floor;
+  }
+
+  movePlatforms() {
+    const { travel, period } = this.course;
+    const phase = ++this.courseTick * 2 * Math.PI / (period * tickRate);
+    const next = Math.round(travel * Math.sin(phase));
+    const delta = next - this.offset;
+    for (const [floor, direction] of this.movers) {
+      Body.translate(floor, { x: direction * delta, y: 0 });
+    }
+    this.offset = next;
+    return delta;
+  }
+
+  stepUp(body, speed) {
+    if (!speed || !this.isGrounded(body)) return;
+
+    // Lift the leading corner before Matter treats a low riser as a wall.
+    const edge = body.position.x + Math.sign(speed) * side / 2;
+    for (const { bounds } of this.platforms) {
+      const face = speed > 0 ? bounds.min.x : bounds.max.x;
+      const distance = (face - edge) * Math.sign(speed);
+      if (distance < -0.5 || distance > Math.abs(speed)) continue;
+
+      const rise = body.position.y + side / 2 - bounds.min.y;
+      if (rise > 0.5 && rise <= side / 3) {
+        Body.translate(body, { x: 0, y: -rise });
+        return;
+      }
+    }
   }
 
   spawn(x) {
-    const body = Bodies.rectangle(x, 0, side, side, {
+    const body = Bodies.rectangle(x, -(this.bridge?.rise ?? 0), side, side, {
       friction: 0,
       frictionAir: 0,
       inertia: Infinity,
@@ -62,22 +120,29 @@ export class Physics {
     return supporting;
   }
 
-  isGrounded(body) {
-    if (body.velocity.y < -0.01) return false;
-    return this.engine.pairs.list.some(({ isActive, collision }) => {
-      if (!isActive) return false;
+  supportUnder(body) {
+    if (body.velocity.y < -0.01) return;
+    for (const { isActive, collision } of this.engine.pairs.list) {
+      if (!isActive) continue;
       // Matter's normal points from body B toward body A.
       const { bodyA, bodyB, normal } = collision;
-      return (bodyA === body && normal.y < -0.5) ||
-             (bodyB === body && normal.y > 0.5);
-    });
+      if (bodyA === body && normal.y < -0.5) return bodyB;
+      if (bodyB === body && normal.y > 0.5) return bodyA;
+    }
+  }
+
+  isGrounded(body) {
+    return Boolean(this.supportUnder(body));
   }
 
   jump(player) {
     const { body } = player;
-    if (this.isGrounded(body)) {
+    const support = this.supportUnder(body);
+    if (support) {
       player.climb = null;
-      Body.setVelocity(body, { x: body.velocity.x, y: -jumpSpeed });
+      player.headJump = Boolean(this.bridge && !support.isStatic);
+      const launch = this.powers.get(player.id) === "Jumper" ? jumpSpeed * 1.25 : jumpSpeed;
+      Body.setVelocity(body, { x: body.velocity.x, y: -launch });
     }
   }
 
@@ -108,6 +173,7 @@ export class Physics {
   }
 
   step(players) {
+    const delta = this.course ? this.movePlatforms() : 0;
     for (const player of players) {
       const { body } = player;
       const direction = player.stepTicks > 0 ? player.stepDirection : player.direction;
@@ -124,17 +190,68 @@ export class Physics {
       }
 
       const x = body.position.x;
-      let speed = direction * moveSpeed;
+      const support = this.supportUnder(body);
+      const grounded = Boolean(support);
+      const ride = this.movers.get(support) ?? 0;
+      if (player.headJump && grounded) player.headJump = false;
+      const multiplier = player.headJump ? this.bridge.headJumpMultiplier : 1;
+      // Sprint boosts running speed, not solo jump distance.
+      const sprinting = grounded && this.powers.get(player.id) === "Sprinter";
+      const stride = sprinting ? moveSpeed * 1.3 : moveSpeed;
+      let speed = direction * stride * multiplier;
       if (player.climb) {
         // Rise alongside the box before moving over it, even if the key is released.
         const top = player.climb.target.position;
         speed = body.position.y <= top.y - side ? approach(top.x - x) : 0;
       } else if (!direction) {
-        // On release, finish rolling onto the nearest flat face.
-        speed = approach(Math.round(x / side) * side - x);
+        // Snap relative to the moving floor, not the stationary world grid.
+        const localX = x - ride * (this.offset - delta);
+        speed = approach(Math.round(localX / side) * side - localX);
       }
-      Body.setVelocity(body, { x: speed, y: body.velocity.y });
+      this.stepUp(body, speed);
+      Body.setVelocity(body, { x: speed + ride * delta, y: body.velocity.y });
     }
     Engine.update(this.engine, 1000 / tickRate);
+    if (this.bridge || this.course) {
+      const raised = this.bridge && this.updateBridge(players);
+      this.respawnFalls(players, raised);
+    }
+  }
+
+  updateBridge(players) {
+    const { piston } = this.bridge;
+    const pressed = !this.stairsOpen && players.some(({ body }) => {
+      const { x, y } = body.position;
+      return Math.abs(x - piston.x) <= piston.width / 2 && Math.abs(y) < 1 && this.isGrounded(body);
+    });
+    if (pressed) {
+      this.stairsOpen = true;
+      for (const step of bridgeSteps(this.bridge)) {
+        this.platform(step.left, step.width, step.y);
+      }
+    }
+
+    return pressed;
+  }
+
+  respawnFalls(players, raised) {
+    for (const player of players) {
+      const { body } = player;
+      const { x, y } = body.position;
+      // Don't trap a falling teammate inside newly raised stairs.
+      const insideSteps = raised && x > this.bridge.left && x < this.bridge.right &&
+        y > -this.bridge.rise;
+      const fell = y > side * 3;
+      if (fell || insideSteps) {
+        if (fell) player.deaths++;
+        this.remove(body);
+        const spawn = this.spawns.find(x => players.every(other =>
+          other === player || Math.abs(other.body.position.x - x) >= side
+        ));
+        player.body = this.spawn(spawn ?? this.spawns[0]);
+        player.headJump = false;
+        player.climb = null;
+      }
+    }
   }
 }

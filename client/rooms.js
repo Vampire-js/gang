@@ -1,5 +1,12 @@
-import { maxNameLength, roomSize, validName } from "../world.js";
+import { maxNameLength, minPlayers, roomSize, validName } from "../world.js";
 import { levels } from "../levels.js";
+import jumper from "./art/springy.svg";
+import sprinter from "./art/sprinter.svg";
+
+const powers = {
+  Jumper: { art: jumper, description: "Your springs let you jump higher and clear wider gaps." },
+  Sprinter: { art: sprinter, description: "Run 30% faster while your feet are on the ground." },
+};
 
 export function setupRooms(send, stopMoving) {
   const dialog = document.querySelector("#room-dialog");
@@ -14,6 +21,36 @@ export function setupRooms(send, stopMoving) {
   const members = document.querySelector("#members");
   const start = document.querySelector("#start-game");
   const picker = document.querySelector("#level-picker");
+  const results = document.querySelector("#results");
+  const next = document.querySelector("#next-level");
+  const reveal = document.querySelector("#power-reveal");
+  let assignedPower;
+  reveal.onclick = () => reveal.close();
+  reveal.onkeyup = event => event.stopPropagation();
+  reveal.onkeydown = event => {
+    event.stopPropagation();
+    if (event.key === "Enter" && !event.repeat) {
+      event.preventDefault();
+      reveal.close();
+    }
+  };
+
+  function updatePower(member) {
+    if (member?.power === assignedPower) return;
+    assignedPower = member?.power;
+    if (!assignedPower) {
+      reveal.close();
+      return;
+    }
+    const { art, description } = powers[assignedPower];
+    document.querySelector("#power-player").textContent = member.name;
+    reveal.querySelector("img").src = art;
+    document.querySelector("#power-name").textContent = assignedPower;
+    document.querySelector("#power-description").textContent = description;
+    stopMoving();
+    reveal.showModal();
+  }
+
   name.maxLength = maxNameLength;
 
   start.onclick = () => {
@@ -22,12 +59,28 @@ export function setupRooms(send, stopMoving) {
   };
   picker.onkeydown = picker.onkeyup = event => event.stopPropagation();
   document.querySelector("#cancel-level").onclick = () => picker.close();
-  levels.forEach((level, index) => {
+  levels.forEach((_, index) => {
     const button = document.createElement("button");
-    button.textContent = `${index + 1}. ${level.name}`;
+    button.textContent = String(index + 1);
     button.onclick = () => send(`start:${index}`);
     document.querySelector("#level-list").append(button);
   });
+
+  function updateResults(room, myId) {
+    results.hidden = !room?.results;
+    if (results.hidden) return;
+    roster.scrollTop = 0;
+    document.querySelector("#result-heading").textContent = `Level ${room.level + 1} complete!`;
+    const scores = document.querySelector("#scores");
+    scores.replaceChildren();
+    for (const { id, name, deaths } of room.results) {
+      const row = scores.insertRow();
+      row.insertCell().textContent = name + (id === myId ? " (you)" : "");
+      row.insertCell().textContent = deaths;
+    }
+    next.hidden = myId !== room.hostId || !levels[room.level + 1];
+    next.onclick = () => send(`start:${room.level + 1}`);
+  }
 
   function updateRoster(room, myId) {
     const isHost = myId === room.hostId;
@@ -37,6 +90,9 @@ export function setupRooms(send, stopMoving) {
       const row = document.createElement("li");
       const name = document.createElement("span");
       name.textContent = member.name + (member.id === myId ? " (you)" : "");
+      const power = document.createElement("small");
+      power.textContent = member.power;
+      name.append(document.createElement("br"), power);
       row.append(name);
       if (member.id === room.hostId) {
         const badge = document.createElement("small");
@@ -52,7 +108,8 @@ export function setupRooms(send, stopMoving) {
       members.append(row);
     }
     start.hidden = !isHost;
-    start.disabled = room.count < roomSize;
+    start.disabled = room.count < minPlayers;
+    start.textContent = room.results ? "Pick a level" : "Start";
   }
 
   function open(creating) {
@@ -116,10 +173,12 @@ export function setupRooms(send, stopMoving) {
     },
     update(room, players, myId) {
       picker.close();
+      updateResults(room, myId);
       roster.hidden = !room?.code || (room.level !== null && players.length > 0);
       if (!roster.hidden) updateRoster(room, myId);
       document.querySelector("#rooms").hidden = !room;
       if (!room || room.code) dialog.close();
+      updatePower(room?.members.find(member => member.id === myId));
       if (!room) return;
       document.querySelector("#room-actions").hidden = Boolean(room.code);
       document.querySelector("#room-info").hidden = !room.code;
@@ -127,14 +186,18 @@ export function setupRooms(send, stopMoving) {
       roomCode.textContent = room.code;
       document.querySelector("#room-title").textContent = room.name;
       if (room.level === null) {
-        if (room.count < roomSize) progress.textContent = "Waiting for a second player";
+        if (room.count < minPlayers) progress.textContent = "Waiting for a second player";
         else progress.textContent = myId === room.hostId ? "Ready to start" : "Waiting for the host";
       } else if (!players.length) {
-        progress.textContent = "Level complete!";
+        progress.textContent = `Level ${room.level + 1} complete!`;
       } else if (!players.some(player => player.id === myId)) {
-        progress.textContent = `Watching ${players[0].metadata.name}`;
+        progress.textContent = `Watching ${players[0].name}`;
+      } else if (levels[room.level].course) {
+        progress.textContent = `Level ${room.level + 1} · Ride the moving platforms to the door`;
+      } else if (levels[room.level].bridge && !room.stairsOpen) {
+        progress.textContent = `Level ${room.level + 1} · Reach the piston to extend the stairs`;
       } else {
-        progress.textContent = `${levels[room.level].name} · Reach the door on the right`;
+        progress.textContent = `Level ${room.level + 1} · Reach the door on the right`;
       }
     },
   };

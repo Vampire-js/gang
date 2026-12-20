@@ -52,7 +52,7 @@
 #room-title { font: 23px "Caveat Brush", cursive; }
 #progress { font-size: 16px; }
 #room-code { font-size: 19px; letter-spacing: .1em; }
-#room-dialog, #level-picker, #roster {
+#room-dialog, #level-picker, #roster, #power-reveal {
   width: min(340px, 94vw);
   padding: 22px;
   border: 2px solid;
@@ -62,6 +62,34 @@
   box-shadow: 2px 3px var(--ink), 6px 7px #34322e23;
 }
 #room-dialog::backdrop, #level-picker::backdrop { background: #1113; }
+#power-reveal::backdrop { background: #211f1c80; }
+#power-reveal {
+  width: min(420px, 92vw);
+  text-align: center;
+  padding: clamp(12px, 4dvh, 32px);
+}
+#power-player { font-size: 24px; overflow-wrap: anywhere; }
+#power-reveal img {
+  display: block;
+  width: 100%;
+  height: min(32dvh, 240px);
+  object-fit: contain;
+  margin: 12px auto;
+}
+#power-name { font: 48px/1 "Caveat Brush", cursive; margin: 0; }
+#power-description { font-size: 21px; margin: 10px auto 20px; max-width: 28ch; }
+.continue-hint { border-top: 1px dashed; padding-top: 12px; font-size: 17px; }
+@media (prefers-reduced-motion: no-preference) {
+  #power-reveal[open] { animation: reveal-card .32s ease-out; }
+  #power-reveal[open] img { animation: reveal-character .55s ease-out; }
+}
+@keyframes reveal-card {
+  from { opacity: 0; transform: translateY(24px) rotate(-4deg); }
+}
+@keyframes reveal-character {
+  from { transform: scale(.35) rotate(-12deg); }
+  65% { transform: scale(1.1) rotate(4deg); }
+}
 #roster {
   position: absolute;
   left: clamp(14px, 4vw, 48px);
@@ -88,10 +116,27 @@
 }
 #members span { overflow-wrap: anywhere; }
 #members button { padding: 3px 10px; min-height: 34px; font-size: 16px; }
-#start-game, #level-list button { width: 100%; }
+#start-game, #next-level { width: 100%; }
 #start-game:disabled { opacity: .45; cursor: not-allowed; }
-#level-list { display: grid; gap: 12px; margin: 18px 0; }
-#level-list button { text-align: left; }
+#level-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+#level-list button { aspect-ratio: 1; font: 26px "Caveat Brush", cursive; padding: 0; }
+#results { margin-bottom: 16px; }
+#roster:has(#results:not([hidden])) {
+  inset: 45% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(340px, 90vw);
+  max-height: 56dvh;
+}
+#roster:has(#results:not([hidden])) > :is(h2, ul) { display: none; }
+#results table { width: 100%; margin: 10px 0; border-collapse: collapse; text-align: left; }
+#results :is(td, th) { padding: 4px 0; border-bottom: 1px dashed #34322e66; }
+#results :is(td, th):last-child { text-align: right; }
+#results td:first-child { overflow-wrap: anywhere; }
 #level-list button:hover { background: var(--shading), var(--ink); color: var(--sheet); }
 @media (max-width: 600px) {
   #roster { top: 242px; transform: none; max-height: calc(72dvh - 242px); padding: 10px; }

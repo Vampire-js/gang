@@ -29,7 +29,7 @@ const nameInput = document.querySelector("#name");
 nameInput.maxLength = maxNameLength;
 nameInput.addEventListener("input", () => nameInput.setCustomValidity(""));
 
-entry.addEventListener("submit", event => {
+entry.onsubmit = event => {
   event.preventDefault();
   const name = nameInput.value.trim();
   if (!validName(name)) {
@@ -49,4 +49,11 @@ entry.addEventListener("submit", event => {
     scale: { mode: Phaser.Scale.RESIZE },
     scene: new LobbyScene(name),
   });
-});
+};
+
+const join = entry.querySelector("button");
+if (join.disabled) {
+  join.disabled = false;
+  join.textContent = "Join lobby";
+  entry.requestSubmit();
+}

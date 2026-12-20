@@ -293,7 +293,6 @@
       kbd:last-of-type { margin-right: 5px; }
       kbd.pressed { transform: translateY(3px); box-shadow: none; background: #ddd; }
     </style>
-    <script type="module" src="/client/main.js"></script>
   </head>
   <body>
     <img class="page-heading" src="/client/art/top-right.svg" alt="">
@@ -357,10 +356,25 @@
       </div>
     </section>
     <aside id="roster" aria-label="Room players" hidden>
+      <section id="results" hidden>
+        <h2 id="result-heading"></h2>
+        <table>
+          <thead><tr><th>Player</th><th>Deaths</th></tr></thead>
+          <tbody id="scores"></tbody>
+        </table>
+        <button id="next-level" class="primary">Next level</button>
+      </section>
       <h2>Players <span id="member-count"></span></h2>
       <ul id="members"></ul>
       <button id="start-game" class="primary">Start</button>
     </aside>
+    <dialog id="power-reveal" aria-labelledby="power-name" aria-describedby="power-description">
+      <div id="power-player"></div>
+      <img alt="">
+      <h2 id="power-name"></h2>
+      <p id="power-description"></p>
+      <div class="continue-hint">Press Enter to continue / Click anywhere</div>
+    </dialog>
     <dialog id="level-picker" aria-labelledby="level-heading">
       <h2 id="level-heading">Pick a level</h2>
       <div id="level-list"></div>
@@ -388,6 +402,38 @@
       <label for="name">Your name</label>
       <input id="name" autocomplete="nickname" placeholder="Enter a name" required autofocus>
       <button type="submit">Join lobby</button>
+      <div id="load-help" hidden>
+        <span role="status">Still downloading the game...</span>
+        <button type="button">Retry</button>
+      </div>
     </form>
+    <script>
+      // The form can be interactive before Phaser finishes downloading.
+      const entryForm = document.querySelector("#entry");
+      const joinButton = entryForm.querySelector("button");
+      const loadHelp = document.querySelector("#load-help");
+      loadHelp.querySelector("button").onclick = () => location.reload();
+      const loadTimeout = setTimeout(() => {
+        loadHelp.hidden = false;
+      }, 15000);
+      entryForm.onsubmit = event => {
+        event.preventDefault();
+        joinButton.disabled = true;
+        joinButton.textContent = "Loading game...";
+      };
+    </script>
+    <script type="module">
+      import("/client/main.js").then(() => {
+        clearTimeout(loadTimeout);
+        loadHelp.hidden = true;
+      }).catch(error => {
+        clearTimeout(loadTimeout);
+        console.error("Game startup failed", error);
+        joinButton.disabled = true;
+        joinButton.textContent = "Game unavailable";
+        loadHelp.querySelector("span").textContent = "Could not load the game.";
+        loadHelp.hidden = false;
+      });
+    </script>
   </body>
 </html>

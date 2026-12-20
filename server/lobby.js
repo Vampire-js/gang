@@ -59,6 +59,7 @@ export function attachLobby({ httpServer }) {
         const destination = rooms.get(input.slice(6));
         if (!destination) return reject("Room not found. Check the ID.");
         if (destination.players.size >= roomSize) return reject("This room is full.");
+        if (destination.playing) return reject("This room is playing. Join after the level ends.");
         transfer(destination);
       } else if (input === "leave" && room.code) {
         player.returnToLobby();

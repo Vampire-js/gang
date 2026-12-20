@@ -1,30 +1,48 @@
 import { WebSocket } from "ws";
+import { randomInt } from "node:crypto";
 import { levels } from "../levels.js";
-import { lobby, roomSize, side } from "../world.js";
+import { lobby, minPlayers, side } from "../world.js";
 import { Physics, tickRate } from "./physics.js";
 
 const angryAfterTicks = 3 * tickRate;
+const powers = ["Jumper", "Sprinter"];
+
+function changes(previous, current) {
+  if (!previous) return current;
+  let patch;
+  for (const key in current) {
+    if (previous[key] === current[key]) continue;
+    patch ??= {};
+    patch[key] = current[key];
+  }
+  return patch;
+}
 
 export class Room {
   constructor(code = null, name = "Lobby") {
     this.code = code;
     this.name = name;
     this.players = new Map();
+    this.lastPlayers = new Map();
+    this.powers = new Map();
     this.loadLevel(null);
   }
 
   loadLevel(index) {
     this.index = index;
     this.level = levels[index];
-    this.physics = new Physics(this.level ?? lobby);
+    this.results = null;
+    this.physics = new Physics(this.level ?? lobby, this.powers);
     let slot = 0;
     for (const player of this.players.values()) {
-      this.spawn(player, this.level?.spawns[slot] ?? 0);
+      this.spawn(player, this.level?.spawns[slot] ?? slot * 2 * side);
       slot++;
     }
   }
 
   spawn(player, x) {
+    player.headJump = false;
+    player.deaths = 0;
     player.body = this.physics.spawn(x);
     player.climb = null;
     player.direction = 0;
@@ -34,9 +52,18 @@ export class Room {
   }
 
   add(client, player) {
+    if (this.code) {
+      // Draw from the least common powers so every group has both abilities.
+      const counts = new Map(powers.map(power => [power, 0]));
+      for (const power of this.powers.values()) counts.set(power, counts.get(power) + 1);
+      const least = Math.min(...counts.values());
+      const available = powers.filter(power => counts.get(power) === least);
+      this.powers.set(player.id, available[randomInt(available.length)]);
+    }
+    if (this.results) this.loadLevel(null);
     this.spawn(player, this.freePosition());
     this.players.set(client, player);
-    this.publish();
+    this.publish(client);
   }
 
   // Map insertion order promotes the longest-standing member when the host leaves.
@@ -45,11 +72,11 @@ export class Room {
   }
 
   get playing() {
-    return this.level && [...this.players.values()].some(player => player.body);
+    return Boolean(this.level && !this.results);
   }
 
   start(player, index) {
-    if (player !== this.host || this.playing || this.players.size !== roomSize) return;
+    if (player !== this.host || this.playing || this.players.size < minPlayers) return;
     if (!Number.isInteger(index) || !levels[index]) return;
     this.loadLevel(index);
     this.publish();
@@ -76,8 +103,19 @@ export class Room {
     if (player.body) this.physics.remove(player.body);
     player.body = null;
     this.players.delete(client);
-    if (this.level) this.loadLevel(null);
+    this.powers.delete(player.id);
+    if (this.level && this.players.size < minPlayers) this.loadLevel(null);
+    else this.checkCompletion();
     this.publish();
+  }
+
+  checkCompletion() {
+    if (!this.playing) return;
+    const members = [...this.players.values()];
+    if (members.some(player => player.body)) return;
+    this.results = members.map(({ id, metadata, deaths }) => ({
+      id, name: metadata.name, deaths,
+    }));
   }
 
   tick() {
@@ -89,7 +127,7 @@ export class Room {
     for (const player of active) {
       player.supportTicks = supporting.has(player.body) ? player.supportTicks + 1 : 0;
     }
-    if (this.level) {
+    if (this.level && (!this.level.bridge || this.physics.stairsOpen)) {
       const door = this.level.door;
       for (const player of active) {
         const { x, y } = player.body.position;
@@ -98,42 +136,61 @@ export class Room {
           player.body = null;
         }
       }
-      if (active.every(player => !player.body) && levels[this.index + 1]) {
-        this.loadLevel(this.index + 1);
-      }
+      this.checkCompletion();
     }
     this.publish();
   }
 
-  publish() {
-    // Finishers keep their room membership and chat, but no physical body.
-    const players = [];
+  publish(joiningClient) {
+    const room = {
+      code: this.code,
+      name: this.name,
+      level: this.index,
+      results: this.results,
+      stairsOpen: this.physics.stairsOpen,
+      offset: this.physics.offset,
+      hostId: this.host?.id ?? null,
+    };
+    const update = {};
+    const roomChanges = changes(this.lastRoom, room);
+    if (roomChanges) update.room = roomChanges;
+    this.lastRoom = room;
+
+    const current = new Map();
     for (const { id, metadata, body, supportTicks } of this.players.values()) {
-      if (!body) continue;
       const mood = supportTicks >= angryAfterTicks ? "angry" : supportTicks ? "annoyed" : "idle";
-      players.push({ id, metadata, mood, x: Math.round(body.position.x), y: Math.round(body.position.y) });
+      // Finishers stay on the roster with no position until the next level.
+      const state = {
+        id, name: metadata.name, power: this.powers.get(id), mood,
+        x: body ? Math.round(body.position.x) : null,
+        y: body ? Math.round(body.position.y) : null,
+      };
+      current.set(id, state);
+      const patch = changes(this.lastPlayers.get(id), state);
+      if (patch) {
+        update.players ??= [];
+        update.players.push({ id, ...patch });
+      }
     }
-    const state = JSON.stringify({
-      room: {
-        code: this.code,
-        name: this.name,
-        level: this.index,
-        count: this.players.size,
-        hostId: this.host?.id,
-        members: this.code ? Array.from(this.players.values(), ({ id, metadata }) => ({
-          id, name: metadata.name,
-        })) : undefined,
-      },
-      players,
-    });
-    if (state === this.lastState) return;
-    this.lastState = state;
-    this.broadcast(state);
+    for (const id of this.lastPlayers.keys()) {
+      if (current.has(id)) continue;
+      update.removed ??= [];
+      update.removed.push(id);
+    }
+    this.lastPlayers = current;
+
+    // WebSockets deliver patches in order. Only newcomers need a fresh baseline.
+    if (joiningClient?.readyState === WebSocket.OPEN) {
+      joiningClient.send(JSON.stringify({ snapshot: true, room, players: [...current.values()] }));
+    }
+    if (update.room || update.players || update.removed) {
+      this.broadcast(JSON.stringify(update), joiningClient);
+    }
   }
 
-  broadcast(message) {
+  broadcast(message, except) {
     for (const client of this.players.keys()) {
-      if (client.readyState === WebSocket.OPEN) client.send(message);
+      if (client !== except && client.readyState === WebSocket.OPEN) client.send(message);
     }
   }
 }

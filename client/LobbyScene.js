@@ -5,6 +5,7 @@ import { connectLobby } from "./connection.js";
 import { Player } from "./Player.js";
 import { loadPlayerFace } from "./playerArt.js";
 import { LobbyWind } from "./LobbyWind.js";
+import { Bridge } from "./Bridge.js";
 import { clearChat, setupChat } from "./chat.js";
 import { setupRooms } from "./rooms.js";
 import squareArt from "./art/square.svg";
@@ -32,6 +33,7 @@ export class LobbyScene extends Phaser.Scene {
     this.wind = new LobbyWind(this);
     this.ground = this.add.tileSprite(0, 0, 1, 36, "ground").setOrigin(0);
     this.world = this.add.container();
+    this.bridge = new Bridge(this, this.world);
     this.layout = lobby;
     this.door = this.add.image(0, 0, "door").setOrigin(0.5, 1).setVisible(false);
     this.world.add(this.door);
@@ -99,6 +101,7 @@ export class LobbyScene extends Phaser.Scene {
 
   loadLayout(layout) {
     this.layout = layout;
+    this.ground.setVisible(!layout.bridge && !layout.course);
     this.wind.grass.setVisible(layout === lobby);
     this.wind.gust.setVisible(layout === lobby);
     this.dust.killAll();
@@ -173,7 +176,10 @@ export class LobbyScene extends Phaser.Scene {
       this.stopMoving();
       this.loadLayout(levels[room?.level] ?? lobby);
     }
-    if (changedLevel || this.players.size !== states.length) {
+    const bridgeChanged = room?.stairsOpen !== this.room?.stairsOpen;
+    if (changedLevel || bridgeChanged) this.bridge.draw(this.layout, room?.stairsOpen);
+    if (this.layout.course) this.bridge.movePlatforms(room.offset);
+    if (changedLevel || bridgeChanged || this.players.size !== states.length || room?.count !== this.room?.count) {
       this.rooms.update(room, states, myId);
       this.touchPanel.hidden = !states.some(player => player.id === myId);
     }
@@ -186,10 +192,10 @@ export class LobbyScene extends Phaser.Scene {
       }
     }
 
-    for (const { id, metadata, x, y, mood } of states) {
+    for (const { id, name, x, y, mood, power } of states) {
       let player = this.players.get(id);
       if (!player) {
-        player = new Player(this, metadata.name, id === myId);
+        player = new Player(this, name, id === myId);
         this.world.add(player);
         this.players.set(id, player);
       }
@@ -197,7 +203,8 @@ export class LobbyScene extends Phaser.Scene {
         this.dust.explode(6, x - side / 2, 0);
         this.dust.explode(6, x + side / 2, 0);
       }
-      player.moveTo(x, y);
+      player.setPower(power);
+      if (player.x !== x || player.y !== y) player.moveTo(x, y);
       player.setMood(mood);
     }
     const local = this.players.get(myId);

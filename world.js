@@ -1,6 +1,7 @@
 export const side = 44;
 export const lobby = { limit: 60 * side };
-export const roomSize = 2;
+export const minPlayers = 2;
+export const roomSize = 5;
 
 export function worldWidth(layout) {
   return 2 * layout.limit + side + 8;
