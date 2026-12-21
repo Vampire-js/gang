@@ -1,0 +1,310 @@
+<dialog id="intro" aria-label="gang">
+    <style>
+      @font-face {
+        font-family: "Patrick Hand";
+        src: url("@fontsource/patrick-hand/files/patrick-hand-latin-400-normal.woff2");
+      }
+      @font-face {
+        font-family: "Caveat Brush";
+        src: url("@fontsource/caveat-brush/files/caveat-brush-latin-400-normal.woff2");
+      }
+      #intro ~ :is(header, .page-heading, #entry) { visibility: hidden; }
+      #intro::backdrop { background: transparent; }
+      #intro {
+        inset: 0;
+        width: 100%;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        padding: 0;
+        border: none;
+        margin: 0;
+        background: transparent;
+        color: #403c36;
+        cursor: url("/client/art/pencil.svg") 5 38, auto;
+      }
+      #loading, #title-screen:not([hidden]) {
+        height: 100%;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: clamp(24px, 5dvh, 56px);
+      }
+      #loading {
+        background: var(--paper);
+        gap: 14px;
+        font: 28px "Patrick Hand", cursive;
+      }
+      #loading progress {
+        appearance: none;
+        width: min(60vw, 260px);
+        height: 16px;
+        border: 2px solid;
+        border-radius: var(--edges);
+        background: var(--sheet);
+        overflow: hidden;
+        transform: rotate(-1deg);
+      }
+      #loading progress::-webkit-progress-bar { background: var(--sheet); }
+      #loading progress::-webkit-progress-value { background: var(--ink); }
+      #loading progress::-moz-progress-bar { background: var(--ink); }
+      #title-screen h1 {
+        font-size: min(34vw, 26dvh, 200px);
+        text-shadow: 3px 4px var(--paper);
+      }
+      #loading button, #title-screen button {
+        padding: 8px 52px;
+        border: 2px solid var(--ink);
+        border-radius: var(--edges);
+        background: var(--shading), var(--ink);
+        color: var(--sheet);
+        font: 32px "Caveat Brush", cursive;
+        transform: rotate(-2deg);
+        box-shadow: 3px 4px #34322e38;
+      }
+      #intro canvas { width: 100%; height: 100dvh; background: var(--paper); }
+      #intro:has(#title-screen) > :is(canvas, a) { display: none; }
+      #intro > a, #intro > button {
+        position: fixed;
+        right: 16px;
+        bottom: max(16px, env(safe-area-inset-bottom));
+        padding: 9px 18px;
+        font: 20px "Patrick Hand", cursive;
+        color: inherit;
+        background: #fffdf6;
+        border: 2px solid;
+        border-radius: 7px 18px 6px 14px / 14px 6px 15px 6px;
+        text-decoration: none;
+        transform: rotate(-3deg);
+      }
+      #intro > button { right: auto; left: 16px; }
+      #intro a:hover, #intro button:hover { box-shadow: 2px 2px; }
+    </style>
+    <div id="loading">
+      <span role="status">Loading...</span>
+      <progress aria-label="Loading game" value="0"></progress>
+      <button type="button" hidden>Retry</button>
+    </div>
+    <div id="title-screen" hidden>
+      <h1>gang</h1>
+      <button type="button">Start</button>
+    </div>
+    <canvas aria-label="A schoolboy sits alone at the back of class, drawing a world of little friends in his notebook."></canvas>
+    <button hidden>Mute</button>
+    <a href="/">Skip intro</a>
+</dialog>
+    <script>
+      const introDialog = document.querySelector("#intro");
+      introDialog.showModal();
+      introDialog.oncancel = event => event.preventDefault();
+      const loading = document.querySelector("#loading");
+      const retry = loading.querySelector("button");
+      retry.onclick = () => location.reload();
+      const slowLoad = setTimeout(() => {
+        loading.querySelector("span").textContent = "Still loading...";
+        retry.hidden = false;
+      }, 15000);
+    </script>
+    <script type="module">
+      import { artwork, preloadArtwork } from "./client/artwork.js";
+      import classroom from "./client/art/music/classroom.mp3";
+      import chords from "./client/art/music/chords.mp3";
+      import { bindMute, loadTrack, musicVolume, phrase, startMusic } from "./client/music.js";
+
+      const intro = document.querySelector("#intro");
+      const title = intro.querySelector("#title-screen");
+      const startButton = title.querySelector("button");
+      const screen = intro.querySelector("canvas");
+      const ctx = screen.getContext("2d");
+      const skip = intro.querySelector("a");
+      const sound = intro.querySelector(":scope > button");
+      let output;
+      let muted = false;
+      function play(complete = false) {
+        if (!intro.open) return;
+        intro.close();
+        intro.remove();
+        if (location.pathname === "/intro.html") history.replaceState(null, "", skip.href);
+        document.querySelector("#name").focus();
+        if (complete && output) {
+          bindMute(output, muted);
+        } else {
+          output?.context.close();
+          startMusic(muted);
+        }
+      }
+      skip.onclick = event => {
+        event.preventDefault();
+        play();
+      };
+      intro.oncancel = event => {
+        event.preventDefault();
+        if (!title.isConnected) play();
+      };
+
+      // Time in seconds, camera center and visible area in the SVG's coordinates.
+      const shots = [
+        { time: 0,    x: 285, y: 191, width: 548, height: 365 }, // School
+        { time: 2.6,  x: 285, y: 185, width: 465, height: 304 },
+        { time: 4,    x: 836, y: 191, width: 548, height: 365 }, // Classroom board
+        { time: 6.3,  x: 890, y: 199, width: 430, height: 284 },
+        { time: 8,    x: 285, y: 529, width: 548, height: 300 }, // Class
+        { time: 10.8, x: 315, y: 513, width: 442, height: 250 },
+        { time: 12.2, x: 836, y: 530, width: 548, height: 300 }, // Last bench
+        { time: 15.3, x: 891, y: 549, width: 375, height: 229 },
+        { time: 17,   x: 563, y: 895, width: 1106, height: 388 }, // Notebook
+        { time: 18.4, x: 563, y: 895, width: 1106, height: 388 },
+        { time: 21,   x: 388, y: 906, width: 482, height: 330 },
+        { time: 23.6, x: 470, y: 888, width: 96, height: 72 },
+      ];
+
+      function resize() {
+        const ratio = Math.min(devicePixelRatio, 2);
+        screen.width = Math.round(screen.clientWidth * ratio);
+        screen.height = Math.round(screen.clientHeight * ratio);
+      }
+
+      async function loadAudio() {
+        if (!window.AudioContext) return;
+        const audio = new AudioContext();
+        output = audio.createGain();
+        output.connect(audio.destination);
+
+        const [room, backing, song] = await Promise.all([
+          loadTrack(output, classroom), loadTrack(output, chords), loadTrack(output),
+        ]);
+        return function playAudio() {
+          sound.hidden = false;
+          sound.onclick = () => {
+            muted = !muted;
+            output.gain.setTargetAtTime(muted ? 0 : 1, audio.currentTime, 0.01);
+            sound.textContent = muted ? "Unmute" : "Mute";
+          };
+
+          const start = audio.currentTime;
+          const portrait = start + 12.2;
+          const notebook = start + 17;
+          room.volume.setValueAtTime(0.16, start);
+          room.volume.setValueAtTime(0.16, portrait);
+          room.volume.exponentialRampToValueAtTime(0.009, notebook);
+
+          // Both exports share the same 12.8-second phrase, plus MP3 padding.
+          backing.source.loop = true;
+          backing.source.loopEnd = phrase;
+          backing.volume.value = 0.17;
+          backing.volume.setValueAtTime(0.17, start + phrase);
+          backing.volume.linearRampToValueAtTime(0, notebook);
+          song.source.loop = true;
+          song.source.loopEnd = phrase;
+          song.volume.value = 0;
+          song.volume.setValueAtTime(0, start + phrase);
+          song.volume.linearRampToValueAtTime(musicVolume, notebook);
+          room.volume.setValueAtTime(0.009, start + 23.6);
+          room.volume.linearRampToValueAtTime(0, start + 24.2);
+          room.source.start(start);
+          backing.source.start(start);
+          backing.source.stop(notebook);
+          song.source.start(start + phrase);
+        };
+      }
+
+      async function prepare() {
+        const soundtrack = loadAudio();
+        const tasks = [
+          import("./client/main.js"),
+          soundtrack,
+          document.fonts.load('20px "Patrick Hand"'),
+          document.fonts.load('32px "Caveat Brush"'),
+          ...preloadArtwork(),
+        ];
+        const progress = loading.querySelector("progress");
+        progress.max = tasks.length + 1;
+        await Promise.all(tasks.map(async task => {
+          await task;
+          progress.value++;
+        }));
+
+        // Rasterize the paper grain once rather than filtering the SVG every frame.
+        const page = document.createElement("canvas");
+        page.width = 3360;
+        page.height = 3300;
+        page.getContext("2d").drawImage(artwork.handdrawn, 0, 0, page.width, page.height);
+        const frame = await createImageBitmap(page);
+        progress.value++;
+        const playAudio = await soundtrack;
+        clearTimeout(slowLoad);
+        loading.remove();
+        title.hidden = false;
+        startButton.focus();
+        startButton.onclick = () => {
+          startButton.disabled = true;
+          output?.context.resume();
+          start(frame, playAudio);
+        };
+      }
+
+      function start(page, playAudio) {
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const timeline = reduced ? shots.filter((_, index) => [0, 2, 4, 6, 8].includes(index)) : shots;
+        let started;
+        function draw(t) {
+          const index = timeline.findLastIndex(shot => shot.time <= t);
+          const from = timeline[index];
+          const to = timeline[index + 1];
+          const fraction = to ? (t - from.time) / (to.time - from.time) : 0;
+          const ease = fraction * fraction * (3 - 2 * fraction);
+          const camera = key => reduced || !to ? from[key] : from[key] + (to[key] - from[key]) * ease;
+          const width = camera("width");
+          const height = camera("height");
+          const barHeight = screen.height * 0.1;
+          const scale = Math.min(screen.width / width, (screen.height - 2 * barHeight) / height);
+          const w = width * scale;
+          const h = height * scale;
+          const opacity = Math.max(0, Math.min(1, (23.6 - t) / 1.4));
+          ctx.clearRect(0, 0, screen.width, screen.height);
+          ctx.globalAlpha = opacity;
+          skip.style.opacity = opacity;
+          sound.style.opacity = opacity;
+          ctx.drawImage(page,
+            (camera("x") - width / 2) * 3, (camera("y") - height / 2) * 3, width * 3, height * 3,
+            (screen.width - w) / 2, (screen.height - h) / 2, w, h);
+
+          const progress = Math.max(0, Math.min(1, t / 1.2, (24.2 - t) / 1.2));
+          const bars = barHeight * (reduced ? 1 : progress * progress * (3 - 2 * progress));
+          ctx.globalAlpha = reduced ? opacity : 1;
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, screen.width, bars);
+          ctx.fillRect(0, screen.height - bars, screen.width, bars);
+        }
+        function resizeIntro() {
+          resize();
+          if (started === undefined) draw(0);
+        }
+        title.remove();
+        startButton.onclick = null;
+        window.addEventListener("resize", resizeIntro);
+        intro.onclose = () => {
+          window.removeEventListener("resize", resizeIntro);
+          page.close();
+        };
+        resizeIntro();
+        if (playAudio) playAudio();
+
+        function frame(now) {
+          started ??= now;
+          const t = (now - started) / 1000;
+          if (!intro.open) return;
+          if (t >= 24.2) return play(true);
+          draw(t);
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      prepare().catch(error => {
+        clearTimeout(slowLoad);
+        console.error("Game startup failed", error);
+        loading.querySelector("span").textContent = "Could not load the game.";
+        retry.hidden = false;
+      });
+    </script>

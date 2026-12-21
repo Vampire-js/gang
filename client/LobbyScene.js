@@ -8,11 +8,7 @@ import { LobbyWind } from "./LobbyWind.js";
 import { Bridge } from "./Bridge.js";
 import { clearChat, setupChat } from "./chat.js";
 import { setupRooms } from "./rooms.js";
-import squareArt from "./art/square.svg";
-import groundArt from "./art/ground.svg";
-import doorArt from "./art/door.svg";
-import carArt from "./art/car.svg";
-import musicTrack from "./art/music/gang.mp3";
+import { artwork } from "./artwork.js";
 
 export class LobbyScene extends Phaser.Scene {
   constructor(name) {
@@ -21,16 +17,13 @@ export class LobbyScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.image("square", squareArt);
+    for (const key of ["square", "ground", "door", "car"]) {
+      this.textures.addImage(key, artwork[key]);
+    }
     loadPlayerFace(this.load);
-    this.load.image("ground", groundArt);
-    this.load.image("door", doorArt);
-    this.load.image("car", carArt);
-    this.load.audio("gang", musicTrack);
   }
 
   create() {
-    if (this.cache.audio.exists("gang")) this.playMusic();
     this.players = new Map();
     this.wind = new LobbyWind(this);
     this.ground = this.add.tileSprite(0, 0, 1, 36, "ground").setOrigin(0);
@@ -79,19 +72,6 @@ export class LobbyScene extends Phaser.Scene {
     );
     this.bindControls();
     document.querySelector("#help").addEventListener("click", this.stopMoving);
-  }
-
-  playMusic() {
-    const music = this.sound.add("gang", { loop: true, volume: 0.15 });
-    const button = document.querySelector("#mute");
-    button.hidden = false;
-    button.onclick = () => {
-      music.setMute(!music.mute);
-      button.setAttribute("aria-pressed", String(music.mute));
-      button.title = music.mute ? "Unmute music" : "Mute music";
-      button.setAttribute("aria-label", button.title);
-    };
-    music.play();
   }
 
   update(time) {

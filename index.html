@@ -445,38 +445,6 @@
       <label for="name">Your name</label>
       <input id="name" autocomplete="nickname" placeholder="Enter a name" required autofocus>
       <button type="submit">Join lobby</button>
-      <div id="load-help" hidden>
-        <span role="status">Still downloading the game...</span>
-        <button type="button">Retry</button>
-      </div>
     </form>
-    <script>
-      // The form can be interactive before Phaser finishes downloading.
-      const entryForm = document.querySelector("#entry");
-      const joinButton = entryForm.querySelector("button");
-      const loadHelp = document.querySelector("#load-help");
-      loadHelp.querySelector("button").onclick = () => location.reload();
-      const loadTimeout = setTimeout(() => {
-        loadHelp.hidden = false;
-      }, 15000);
-      entryForm.onsubmit = event => {
-        event.preventDefault();
-        joinButton.disabled = true;
-        joinButton.textContent = "Loading game...";
-      };
-    </script>
-    <script type="module">
-      import("/client/main.js").then(() => {
-        clearTimeout(loadTimeout);
-        loadHelp.hidden = true;
-      }).catch(error => {
-        clearTimeout(loadTimeout);
-        console.error("Game startup failed", error);
-        joinButton.disabled = true;
-        joinButton.textContent = "Game unavailable";
-        loadHelp.querySelector("span").textContent = "Could not load the game.";
-        loadHelp.hidden = false;
-      });
-    </script>
   </body>
 </html>

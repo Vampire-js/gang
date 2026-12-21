@@ -1,0 +1,336 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 1120 1100" width="1120" height="1100" role="img" aria-labelledby="title description">
+  <title id="title">gang — The last bench</title>
+  <desc id="description">A school clock, a classroom board, and a boy sitting alone behind his classmates. On the last page of his notebook, little squares help each other reach a door.</desc>
+  <defs>
+    <style>
+      .paper { fill: #fffdf6 }
+      .ink { fill: #393631; stroke: none }
+      .light { stroke-width: 1.3; opacity: .58 }
+      .fine { stroke-width: 1.6 }
+      .bold { stroke-width: 3.3 }
+      .shade { fill: url(#hatching); stroke: none }
+      .frame { stroke-width: 2.4 }
+    </style>
+    <pattern id="hatching" patternUnits="userSpaceOnUse" width="29" height="31">
+      <path d="M-9 11 12-8M-5 22 19-2M4 20 28-5M-4 35 35-6M14 28 33 9M21 33 33 20"
+            fill="none" stroke="#534d42" stroke-linecap="round" stroke-width="1.1" opacity=".57"/>
+      <path d="M1 2 9 11M4 0 13 10M16 15 27 27M14 18 22 28M21 14 28 20"
+            stroke="#534d42" stroke-width=".9" opacity=".24"/>
+    </pattern>
+    <pattern id="scribbles" patternUnits="userSpaceOnUse" width="93" height="50">
+      <path d="M-8 29 37-5 8 21 51-7M12 35 61 0 29 27 79-7M-4 49 17 31M37 34 90-3 49 31 97-2M40 49 78 19M64 46 100 17M79 52 103 33"
+            fill="none" stroke="#675e50" stroke-width="1.2" opacity=".42"/>
+    </pattern>
+    <filter id="tooth" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".075" numOctaves="3" seed="11" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="3.1" xChannelSelector="R" yChannelSelector="G" result="drawing"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="8" xChannelSelector="G" yChannelSelector="B"/>
+      <feOffset dx="1.4" dy="1" result="second-pass"/>
+      <feComposite in="drawing" in2="second-pass" operator="arithmetic" k2=".82" k3=".18"/>
+    </filter>
+    <filter id="paper-grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="3" seed="5"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <clipPath id="school-crop"><path d="M3 9Q238 1 529 5L537 354 4 350Z"/></clipPath>
+    <clipPath id="board-crop"><path d="M2 6Q241 1 535 5L530 356 7 353Z"/></clipPath>
+    <clipPath id="class-crop"><path d="M3 3 535 6 533 286 2 287Z"/></clipPath>
+    <clipPath id="boy-crop"><path d="M5 8Q259 1 534 8L531 287 2 284Z"/></clipPath>
+    <clipPath id="desk-crop"><path d="M3 7Q455 0 1090 8L1088 372 7 377Z"/></clipPath>
+    <g id="window">
+      <path d="M0 0 96-2 94 47 1 48Z" fill="#eeeae1"/>
+      <path d="M2 5 95 3M32 4 30 47M64 3 63 46M2 1 0 48" class="bold"/>
+      <path d="M0 12 91 10M9 27 21 15M14 29 26 17M74 39 90 22M68 39 83 24M-3 50 96 48" class="light"/>
+      <path class="shade" d="M1 4H95V13L9 15 7 48H0Z"/>
+    </g>
+    <g id="clock-tick"><path d="M0-31 0-26" class="bold"/></g>
+    <g id="chair">
+      <path class="paper" d="M0 55 1 14Q0 2 15 2L72 1Q88 0 87 16L88 55Z"/>
+      <path class="light" d="M4 42 5 12Q6 5 19 6L76 4M83 11 84 43"/>
+    </g>
+    <g id="bench">
+      <path class="paper" d="M8 0Q142-3 281 0L289 43 284 55Q152 58 1 55L-1 43Z"/>
+      <path d="M0 40Q16 47 286 42M10 58 9 89M276 55 277 86" class="fine"/>
+      <path class="shade" d="M2 44 286 43 282 55 4 55Z"/>
+    </g>
+    <g id="messy-hair">
+      <path d="M-66-9Q-74-29-46-31L-55-41-35-32-40-46-22-34-24-50-11-36-4-52 2-36 14-49 15-33 30-48 26-31 47-43 42-29 61-34 56-24Q72-27 65-10" fill="none"/>
+      <path d="M-68-14-52-25-61-21-43-26-58-35-39-26-45-37-28-28-32-40-20-31-16-44-8-29-7-45 0-30 9-43 7-29 22-40 18-28 35-39 30-26 49-36 41-24 60-30 51-19 64-24 61-14"/>
+      <path d="M-69-19Q-41-40 3-36T66-15M-60-11-69-24M-38-23-49-34M-27-25-36-41M-4-28 1-46M39-22 52-34M54-17 68-30" class="light"/>
+    </g>
+    <g id="boy-face">
+      <path class="paper" d="M-64-13C-84-27-82 7-65 9M65-12C83-24 81 10 65 9"/>
+      <path class="paper" d="M-65-16C-57-53 57-52 66-12C81 52-58 61-66 6Z"/>
+      <use xlink:href="#messy-hair"/>
+      <path d="M-63 13Q-53 37-19 38M-59 13-53 21M-50 23-46 28M52 16 46 24" class="light"/>
+    </g>
+    <g id="downcast-eyes">
+      <path d="M-43-2Q-28 2-12 0M11 0Q28 2 43-3" class="bold"/>
+      <path class="ink" d="M-37 0Q-29 14-19 1ZM17 1Q27 14 36 0Z"/>
+      <path d="M-13 22Q-1 26 11 21" class="bold"/>
+    </g>
+    <g id="book">
+      <path class="paper" d="M0 0 34-2 31 32-4 33Z"/>
+      <path d="M2 8 27 6M0 15 24 14M1 22 28 20M-1 28 18 27" class="light"/>
+    </g>
+    <g id="platform">
+      <path d="M0 21 1 1Q49-2 111 0L110 19M3 4 110 2" class="bold"/>
+      <path class="shade" d="M2 3H109V20H2Z"/>
+      <path d="M9 16 20 4M42 17 53 6M76 18 90 5M94 16 105 6" class="light"/>
+    </g>
+    <g id="square">
+      <path class="paper bold" d="M1 1 62 0 61 59 0 60Z"/>
+      <path d="M-1 8 4-1 59 2M3 58 60 56M5 53 13 46M8 55 17 47M48 55 56 47" class="light"/>
+    </g>
+    <g id="doodle-eyes">
+      <path d="M11 17 25 16 24 36 10 37ZM37 16 51 17 52 37 37 36Z"/>
+      <path class="ink" d="M18 25H24V36H17ZM45 26H51V37H44Z"/>
+    </g>
+  </defs>
+
+  <rect width="1120" height="1100" fill="#faf7ee"/>
+  <g fill="none" stroke="#403c36" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#tooth)">
+    <g id="panel-1-school" transform="translate(16 12)">
+      <g clip-path="url(#school-crop)">
+        <path id="sky" d="M0 0H540V55L465 42 423 66 314 37 181 45 140 34 0 77Z" fill="url(#scribbles)" stroke="none" opacity=".75"/>
+        <g id="school-building">
+          <path class="paper" d="M8 151 530 133 532 357H6Z"/>
+          <path d="M0 132 536 115M0 147 536 130M21 131 22 148M62 129 61 143M111 128 113 142M159 125 160 142M349 121 349 135M394 118 395 132M441 116 440 132M487 116 486 131" class="fine"/>
+          <path class="shade" d="M3 132 532 116 529 134 0 149Z"/>
+          <path d="M0 177 536 163M0 181 536 166" class="bold"/>
+          <g id="school-windows">
+            <use xlink:href="#window" transform="translate(69 207)"/>
+            <use xlink:href="#window" transform="translate(61 304)"/>
+            <use xlink:href="#window" transform="translate(369 195) scale(1.05 1)"/>
+            <use xlink:href="#window" transform="translate(365 296) scale(1.05 1.2)"/>
+          </g>
+          <path d="M43 181 30 353M72 180 59 352M171 178 155 350M371 171 364 355M472 169 464 350M505 168 495 356"/>
+          <path d="M67 195 166 193M67 200 164 197M370 185 474 181" class="light"/>
+          <path class="paper" d="M191 85 342 81 339 356 174 352Z"/>
+          <path d="M226 94 211 352M308 92 298 355M216 224 303 226M216 231 302 230M213 265 302 265M214 274 301 272M258 231 257 265M256 272 255 350M211 314 299 313"/>
+          <path class="shade" d="M190 92 342 87 341 107 187 110ZM341 95 371 101 357 352 339 354ZM214 267 302 268 300 314 212 315Z"/>
+          <path d="M182 77Q268 71 357 74L359 99 180 101Z" class="paper"/>
+          <path d="M181 102 355 100M222 104 210 307M308 103 300 224M344 137 340 342" class="bold"/>
+          <path d="M176 76 345 71M184 106 349 102M205 334 221 112M312 104 306 248M347 166 366 143M344 191 366 167" class="light"/>
+        </g>
+        <g id="school-clock" transform="translate(264 143) rotate(3)">
+          <circle r="38" class="paper"/>
+          <path class="light" d="M-34-6C-27-47 31-43 35-5S-32 55-34-6Z"/>
+          <g id="clock-marks">
+            <use xlink:href="#clock-tick"/><use xlink:href="#clock-tick" transform="rotate(30)"/>
+            <use xlink:href="#clock-tick" transform="rotate(60)"/><use xlink:href="#clock-tick" transform="rotate(90)"/>
+            <use xlink:href="#clock-tick" transform="rotate(120)"/><use xlink:href="#clock-tick" transform="rotate(150)"/>
+            <use xlink:href="#clock-tick" transform="rotate(180)"/><use xlink:href="#clock-tick" transform="rotate(210)"/>
+            <use xlink:href="#clock-tick" transform="rotate(240)"/><use xlink:href="#clock-tick" transform="rotate(270)"/>
+            <use xlink:href="#clock-tick" transform="rotate(300)"/><use xlink:href="#clock-tick" transform="rotate(330)"/>
+          </g>
+          <path id="hour-hand" d="M0 0-13 20" class="bold"/>
+          <path id="minute-hand" d="M0 0 29 3" class="bold"/>
+          <circle r="3.3" class="ink"/>
+        </g>
+      </g>
+      <path id="school-border" class="frame" d="M3 9Q238 1 529 5L537 354 4 350Z"/>
+    </g>
+
+    <g id="panel-2-classroom" transform="translate(568 12)">
+      <g clip-path="url(#board-crop)">
+        <g id="classroom-door">
+          <path d="M34 361 30 177 174 166 177 355M40 354 38 187 162 178 164 357" class="bold"/>
+          <path d="M46 355 44 193 157 185 160 355M25 181 165 162M32 175 35 349" class="light"/>
+          <path class="shade" d="M40 189 162 178 158 192 52 199 51 356 40 356Z"/>
+          <path d="M65 218 137 211 135 273 64 279Z" class="paper"/>
+          <path d="M71 269 72 223 130 218 129 266M80 250 99 227M81 260 108 228M106 256 121 237" class="light"/>
+          <path d="M43 326 44 297 61 294 62 323Z"/>
+          <circle cx="53" cy="311" r="8" class="paper"/>
+        </g>
+        <g id="classroom-board">
+          <path d="M201 279 198 94Q354 89 511 94L505 283Z" class="paper"/>
+          <path d="M213 275 210 106Q350 103 500 107L493 275Z" fill="#f3f0e7"/>
+          <path class="shade" d="M210 108 498 106 495 114 219 116 222 272 211 274Z"/>
+          <path d="M194 283 195 95 478 91M215 267 211 111 498 108M505 105 501 278" class="light"/>
+          <path d="M189 277Q359 273 516 282L514 293 190 289Z" class="paper"/>
+          <g id="board-lettering" transform="translate(0 -3) rotate(2 354 165)">
+            <path class="bold" d="M322 145 321 124Q342 121 339 131Q338 138 322 135M348 144 348 124Q372 125 365 138Q361 145 348 144M374 145 383 124 392 145M378 137 389 136"/>
+            <path d="M235 183 235 161 246 176 258 160 257 182M267 169h10M267 176h10M293 155Q282 171 293 190M318 161 298 161 310 171 298 183 318 182M324 181l-3 6M342 163Q331 154 333 164T342 177C343 189 327 185 332 175Q334 171 339 172M348 182l-2 6M354 171Q367 163 364 176T370 182M376 181l-3 6M382 182 391 160 401 183M403 181l-1 6M411 182 412 160 426 161M432 181l-2 7M447 183C434 179 439 159 450 161S459 186 447 183M450 177l9 10M464 182l-2 6M473 184V161H486M473 172h10M490 156Q500 172 488 190"/>
+          </g>
+          <g id="state-diagram" class="fine">
+            <circle cx="283" cy="230" r="12"/><circle cx="358" cy="212" r="11"/>
+            <circle cx="339" cy="256" r="11"/><circle cx="397" cy="240" r="16"/>
+            <circle cx="397" cy="240" r="11"/>
+            <path d="M251 232 269 230 262 225M270 230 264 235M295 226 345 214 337 211M345 214 339 220M329 254Q308 251 292 239L297 247M292 239 301 239M346 247 354 225 347 229M354 225 356 232M369 216 385 229 383 222M385 229 377 229M383 248 351 256 357 249M351 256 360 258"/>
+            <path d="M248 213v44m-8-31v30l14-2v-26M445 208l3 38m7-32 2 37m6-24-1 23" class="light"/>
+          </g>
+        </g>
+        <g id="front-row"><use xlink:href="#chair" transform="translate(184 334) scale(1.28)"/><use xlink:href="#chair" transform="translate(318 335) scale(1.25)"/><use xlink:href="#chair" transform="translate(466 343)"/></g>
+      </g>
+      <path id="classroom-border" class="frame" d="M2 6Q241 1 535 5L530 356 7 353Z"/>
+    </g>
+
+    <g id="panel-3-last-bench" transform="translate(16 384)">
+      <g clip-path="url(#class-crop)">
+        <path id="class-shadow" d="M280 3H485L439 136 253 130Z" fill="url(#scribbles)" stroke="none"/>
+        <path d="M0 116 535 109M0 128 535 123M92 130 55 284M442 125 485 288" class="light"/>
+        <g id="back-row">
+          <use xlink:href="#chair" transform="translate(174 77)"/>
+          <use xlink:href="#chair" transform="translate(302 77)"/>
+          <use xlink:href="#bench" transform="translate(144 104) scale(.87 .8)"/>
+          <g id="boy-at-back">
+            <path d="M345 86 345 97" class="bold"/>
+            <path class="paper" d="M316 117Q322 92 346 92T375 116Z"/>
+            <path d="M345 94 345 116M321 115 337 122M368 114 358 122"/>
+            <g transform="translate(345 76) scale(.32)">
+              <use xlink:href="#boy-face"/><use xlink:href="#downcast-eyes"/>
+            </g>
+            <use xlink:href="#book" transform="translate(335 116) scale(.57)"/>
+          </g>
+        </g>
+        <g id="side-rows">
+          <g id="left-classmates">
+            <use xlink:href="#bench" transform="translate(-183 108) scale(.86)"/>
+            <use xlink:href="#chair" transform="translate(-27 145)"/>
+            <use xlink:href="#bench" transform="translate(-220 206)"/>
+            <path d="M-3 66Q34 62 27 92Q23 102 7 101M4 98 29 118 44 114M1 152Q35 141 29 174T-4 189M7 190 11 222M10 201 31 220 37 214" class="paper"/>
+            <path d="M2 62Q20 55 26 75M4 56 13 66M11 155 24 160M26 217l11 3-6 5M16 82h4" class="bold"/>
+          </g>
+          <use xlink:href="#left-classmates" transform="translate(538 -5) scale(-1 1)"/>
+        </g>
+        <g id="foreground-desk">
+          <use xlink:href="#chair" transform="translate(129 130)"/>
+          <use xlink:href="#chair" transform="translate(313 127)"/>
+          <path d="M130 174 400 169 402 185 127 190Z" class="paper"/>
+          <use xlink:href="#chair" transform="translate(159 161) scale(1.13)"/>
+          <use xlink:href="#chair" transform="translate(283 159) scale(1.08)"/>
+          <g id="classmate-left">
+            <path class="paper" d="M170 215Q168 177 201 180T236 210Z"/>
+            <path class="fine" d="M190 182 196 192 201 186 207 192 214 182M201 187 202 210"/>
+            <path d="M173 162Q167 133 192 131Q225 126 227 158L229 178 214 172 181 173 167 183Z" fill="url(#hatching)"/>
+            <path class="paper" d="M182 151Q195 134 218 152Q223 181 200 182Q179 180 182 151Z"/>
+            <path class="bold" d="M193 155v6M207 154v6M193 169q7 6 13-1M177 173Q163 144 191 135M215 142Q228 148 224 172M177 154 171 177"/>
+          </g>
+          <g id="classmate-right">
+            <path class="paper" d="M302 210Q311 177 334 181Q357 180 363 209Z"/>
+            <path class="fine" d="M322 183 329 193 334 187 340 192 345 182M334 187 334 208"/>
+            <path d="M315 155Q311 183 335 184T354 151Z" class="paper"/>
+            <path class="paper" d="M313 156Q312 134 335 136Q355 134 357 151L379 154Z"/>
+            <path class="bold" d="M325 160v5M340 159v5M324 175q10 3 16-4"/>
+          </g>
+          <use xlink:href="#bench" transform="translate(108 209) scale(1.08 1.03)"/>
+          <path class="shade" d="M155 218Q168 210 185 223L222 218 242 211 233 228 210 232 173 230ZM294 215 330 219 369 213 377 223 314 232 292 227Z"/>
+          <use xlink:href="#book" transform="translate(185 219) scale(.91)"/>
+          <use xlink:href="#book" transform="translate(316 220) scale(.65 .85)"/>
+          <use xlink:href="#book" transform="translate(338 219) scale(.68 .85)"/>
+          <g id="girl-arms" class="fine">
+            <path class="paper" d="M171 196Q152 216 163 222L179 226Q186 232 190 226L186 222 190 221Q187 216 179 218L171 214 182 201Z"/>
+            <path class="paper" d="M230 195Q247 214 238 221L221 226Q214 231 211 225L215 222 211 221Q214 216 221 218L230 213 221 203Z"/>
+            <path class="paper" d="M185 183Q173 184 165 201L178 209 188 195M217 183Q228 184 237 200L225 209 214 195"/>
+            <path class="shade" d="M166 201 178 203 188 195 178 209ZM219 201 225 204 237 200 225 209Z"/>
+            <path d="M168 198 180 206M222 206 234 198M181 222l5 3M219 222l-4 3"/>
+          </g>
+          <g id="boy-arms" class="fine">
+            <path class="paper" d="M306 197Q286 220 302 224L318 225Q323 230 329 225L325 221 329 220Q325 215 318 217L308 214 317 203Z"/>
+            <path class="paper" d="M358 195Q380 212 371 220L358 226Q351 232 347 226L350 223 346 222Q348 217 355 218L362 213 349 204Z"/>
+            <path class="paper" d="M320 184Q308 185 300 201L314 209 323 196M347 184Q356 183 368 201L354 209 344 196"/>
+            <path class="shade" d="M300 201 313 203 321 199 314 209ZM347 201 354 204 368 201 354 209Z"/>
+            <path d="M303 198 316 206M353 206 365 198M319 220l6 4M355 222l-4 4"/>
+          </g>
+          <path class="bold" d="M133 224 143 240M304 232 300 246"/>
+          <path d="M382 227l6-6 4 4-6 8Z"/>
+        </g>
+      </g>
+      <path id="last-bench-border" class="frame" d="M3 3 535 6 533 286 2 287Z"/>
+    </g>
+
+    <g id="panel-4-portrait" transform="translate(568 384)">
+      <g clip-path="url(#boy-crop)">
+        <path id="portrait-shadow" d="M110 181 163 31 271 25 317 5 534 7 530 267 439 260 291 182Z" fill="url(#scribbles)" stroke="none" opacity=".72"/>
+        <path d="M131 143 238 39 166 120 272 19M317 84 383 17 342 65 417 6M458 147 531 72M474 166 511 129" class="light"/>
+        <g id="empty-seat"><use xlink:href="#chair" transform="translate(62 191) scale(1.95 1.7)"/></g>
+        <use xlink:href="#chair" transform="translate(248 190) scale(2.22 1.65)"/>
+        <g id="protagonist">
+          <path id="shirt" class="paper" d="M290 259Q290 228 349 208Q400 221 412 259Z"/>
+          <path d="M349 207 348 253M310 230 348 219 393 233M332 214 343 231 349 219 357 230 365 215" class="fine"/>
+          <g id="head" transform="translate(348 159) scale(1.16 1.2)">
+            <use xlink:href="#boy-face"/>
+            <g id="expression"><use xlink:href="#downcast-eyes"/></g>
+          </g>
+        </g>
+        <path id="last-desk" d="M29 292 37 247Q252 240 456 248L474 293Z" class="paper"/>
+        <path d="M39 251Q210 245 440 251M443 258 452 271" class="light"/>
+        <g id="portrait-hands">
+          <path d="M308 235Q275 252 297 274L317 270M388 235Q433 256 390 279L378 275" class="paper"/>
+          <path d="M296 293 311 258 393 255 376 291Z" class="paper"/>
+          <path d="M298 283 313 261 389 259M372 281 384 264" class="light"/>
+          <path d="M285 265 299 270 307 265M298 270l-4 7m5-6 4 5M395 261l-8 6 4 8m-6-10 2 10"/>
+        </g>
+      </g>
+      <path id="portrait-border" class="frame" d="M5 8Q259 1 534 8L531 287 2 284Z"/>
+    </g>
+
+    <g id="panel-5-notebook" transform="translate(16 705)">
+      <g clip-path="url(#desk-crop)">
+        <g id="desktop">
+          <path d="M85-4 0 250M1030 1Q1082 151 1093 234" class="fine"/>
+          <path d="M86 8 29 180M1042 61 1074 174M83 368 1066 365" class="light"/>
+        </g>
+        <g id="eraser" transform="translate(117 164) rotate(-29)">
+          <path d="M-2 3 22 2 23 34 0 36Z" class="shade"/>
+          <path d="M0 0 23 0 22 30 0 31Z" class="paper"/>
+          <path d="M1 18H22M1 22 22 21M2 30H21" class="bold"/>
+        </g>
+        <g id="notebook" transform="matrix(1 .023 -.195 1 229 30)">
+          <path d="M1 6 320 2 316 330 1 341Z" class="shade"/>
+          <path d="M0 0Q144-3 314 0L309 322 0 336Z" class="paper"/>
+          <path d="M5 339 312 326 317 8M9 342 314 329" class="light"/>
+          <g id="ruling" fill="none" stroke="#788b99" stroke-width="1.4" opacity=".64">
+            <path d="M0 51 313 52M0 55 312 56M0 94 312 94M0 134 312 133M0 174 310 172M0 213 311 210M0 254 309 249M0 292 310 286"/>
+            <path d="M41 0 39 334M46 1 44 334" stroke="#a56f67"/>
+          </g>
+          <g id="page-stamp" transform="translate(226 9) scale(.94 .85)" class="fine">
+            <path d="M8 12Q3 2 19 6Q23-3 35 5Q42-2 53 5Q71-1 75 8Q91 8 82 21Q90 33 76 32Q67 45 55 36Q43 43 34 36Q20 42 15 34Q1 39 5 27Q-6 18 8 12Z"/>
+            <path d="M7 24H79M46 6 42 37M14 20v-9q9-2 6 4h-5M29 20v-9l7 9v-9M20 33v-6q8 0 6 4l-6 2M51 31l6-4m5 4 6-4"/>
+          </g>
+          <g id="drawn-platforms">
+            <use xlink:href="#platform" transform="translate(63 137)"/>
+            <use xlink:href="#platform" transform="translate(192 202)"/>
+            <use xlink:href="#platform" transform="translate(83 279) scale(.7 .9)"/>
+          </g>
+          <g id="left-doodle" transform="translate(88 90) rotate(3) scale(.77)">
+            <use xlink:href="#square"/><use xlink:href="#doodle-eyes"/>
+          </g>
+          <g id="bottom-doodle" transform="translate(218 151) rotate(-3) scale(.89)">
+            <use xlink:href="#square"/>
+            <g id="angry-eyes" class="bold">
+              <path d="M8 15 26 23M36 22 54 12M19 24 19 39M43 23 43 38"/>
+              <path d="M15 24 16 37M40 24 40 36" class="fine"/>
+            </g>
+          </g>
+          <g id="top-doodle" transform="translate(221 98) rotate(-2) scale(.88)">
+            <use xlink:href="#square"/><use xlink:href="#doodle-eyes"/>
+          </g>
+          <g id="drawn-door" transform="translate(91 214)">
+            <path d="M0 65 1 4Q29-2 58 1L59 64Z" class="paper"/>
+            <path d="M6 63 7 8 50 6 52 64M12 9 11 62M48 13 50 58" class="fine"/>
+            <path d="M39 7 50 7 52 63 31 64Z" class="shade"/>
+            <circle cx="17" cy="36" r="4" class="ink"/>
+            <path d="M18 36 10 37" class="bold"/>
+          </g>
+        </g>
+        <g id="desk-hands">
+          <path d="M128 383Q110 339 129 286M128 287l-1-16 5-6 4 13 8-18 5 2-5 17 17-10 2 5-13 12 12-3 2 5-17 8-11 1-5 9" class="paper"/>
+          <path d="M129 288q12-2 15 8M131 286l-5-9M137 280l6-5" class="fine"/>
+          <path d="M486 382Q552 334 519 265M519 267q13-1 11-16l-1-19-5 1-2 14-10-18-4 3 6 19-15-11-3 4 13 15-15-2-1 5 19 6 1 9" class="paper"/>
+          <path d="M516 265q2-9 11-11M520 249l6-3" class="fine"/>
+        </g>
+        <g id="pencil" transform="translate(569 222) rotate(36)">
+          <path d="M-7-66Q0-73 7-66L7-12 0 0-7-12Z" class="paper"/>
+          <path d="M-7-56 7-57M-7-60H7M-7-13-2-16 2-13 7-15M-2-56-2-16M3-56 2-14" class="fine"/>
+          <path d="M-3-6 3-6 0 0Z" class="ink"/>
+          <path class="shade" d="M2-56 7-56 7-14 2-13Z"/>
+        </g>
+      </g>
+      <path id="notebook-border" class="frame" d="M3 7Q455 0 1090 8L1088 372 7 377Z"/>
+    </g>
+  </g>
+  <rect id="paper-texture" width="1120" height="1100" filter="url(#paper-grain)" opacity=".095" pointer-events="none"/>
+</svg>

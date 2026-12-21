@@ -56,10 +56,3 @@ entry.onsubmit = event => {
     scene: new LobbyScene(name),
   });
 };
-
-const join = entry.querySelector("button");
-if (join.disabled) {
-  join.disabled = false;
-  join.textContent = "Join lobby";
-  entry.requestSubmit();
-}
