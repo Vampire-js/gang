@@ -232,7 +232,7 @@
         display: flex;
         gap: 20px;
       }
-      #fullscreen, #mute {
+      #fullscreen, #mute, #help {
         pointer-events: auto;
         width: 46px;
         height: 46px;
@@ -242,6 +242,7 @@
         background: var(--sheet);
         color: var(--ink);
       }
+      #help { font: 28px/1 "Caveat Brush", cursive; padding: 0; }
       #fullscreen svg, #mute svg { display: block; }
       #mute[aria-pressed="true"] .waves,
       #mute[aria-pressed="false"] .cross,
@@ -317,6 +318,9 @@
   </head>
   <body>
     <img class="page-heading" src="/client/art/top-right.svg" alt="">
+    <div id="level-title" role="heading" aria-level="2" hidden>
+      Level <span id="level-number" aria-hidden="true"></span>
+    </div>
     <header>
       <div>
         <h1>gang</h1>
@@ -329,6 +333,7 @@
           <span><kbd id="Space">Space</kbd> Jump</span>
           <button id="chat-hint" type="button"><kbd>/</kbd> Chat</button>
         </div>
+        <button id="help" type="button" aria-label="How to play" title="How to play" aria-haspopup="dialog" hidden>?</button>
         <button id="mute" type="button" aria-label="Mute music" title="Mute music" aria-pressed="false" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -366,8 +371,9 @@
     </div>
     <section id="rooms" aria-label="Rooms" hidden>
       <div id="room-actions">
-        <button id="create-room" class="primary">Create room</button>
-        <button id="join-room">Join room</button>
+        <button id="open-rooms" class="primary">Rooms</button>
+        <span id="queue-status" role="status" hidden></span>
+        <button id="cancel-queue" hidden>Cancel</button>
       </div>
       <div id="room-info" hidden>
         <div>
@@ -391,6 +397,14 @@
       <ul id="members"></ul>
       <button id="start-game" class="primary">Start</button>
     </aside>
+    <dialog id="how-to-play" aria-labelledby="help-heading">
+      <h2 id="help-heading">How to play</h2>
+      <p>Get everyone to the door. All 2–5 players have to make it through!</p>
+      <p><strong>Team up.</strong> Open Rooms to create a room or join with a six-digit code. Playing solo? Pick Join room, then Join a random room. The host picks a level.</p>
+      <p><strong>Move.</strong> Use A and D to roll and Space to jump, or tap the arrows on your phone.</p>
+      <p><strong>Work together.</strong> Jumpers leap higher. Sprinters run faster. Climb onto a friend’s head for an extra boost.</p>
+      <form method="dialog"><button>Got it</button></form>
+    </dialog>
     <dialog id="power-reveal" aria-labelledby="power-name" aria-describedby="power-description">
       <div id="power-player"></div>
       <img alt="">
@@ -404,8 +418,13 @@
       <button id="cancel-level">Back</button>
     </dialog>
     <dialog id="room-dialog" aria-labelledby="room-heading">
-      <form id="room-form">
-        <h2 id="room-heading"></h2>
+      <h2 id="room-heading">Rooms</h2>
+      <div id="room-menu">
+        <button id="create-room" class="primary">Create room</button>
+        <button id="join-room">Join room</button>
+        <button id="close-rooms">Close</button>
+      </div>
+      <form id="room-form" hidden>
         <label id="name-field">Room name
           <input id="room-name" autocomplete="off" placeholder="Name your room" required>
         </label>
@@ -416,9 +435,10 @@
         <div id="keypad" aria-label="Room ID keypad"></div>
         <div id="room-error" role="alert"></div>
         <div class="dialog-actions">
-          <button type="button" id="cancel-room">Cancel</button>
+          <button type="button" id="cancel-room">Back</button>
           <button type="submit" class="primary"></button>
         </div>
+        <button type="button" id="random-room">Join a random room</button>
       </form>
     </dialog>
     <form id="entry">

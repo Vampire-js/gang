@@ -1,6 +1,6 @@
 import { setupDebug } from "./debug.js";
 
-export function connectLobby(name, onState, onChat, onRoomError, getFps) {
+export function connectLobby(name, onState, onChat, rooms, getFps) {
   const status = document.querySelector("#status");
   const protocol = location.protocol === "https:" ? "wss" : "ws";
   let socket;
@@ -29,7 +29,11 @@ export function connectLobby(name, onState, onChat, onRoomError, getFps) {
       debug.receive(message, event.data);
       if (message.type === "stats") return;
       if (message.type === "roomError") {
-        onRoomError(message.error);
+        rooms.showError(message.error);
+        return;
+      }
+      if (message.type === "queue") {
+        rooms.updateQueue(message.count);
         return;
       }
       if (message.type === "chat") {

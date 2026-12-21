@@ -3,7 +3,7 @@ import Engine from "phaser/src/physics/matter-js/lib/core/Engine.js";
 import Bodies from "phaser/src/physics/matter-js/lib/factory/Bodies.js";
 import Body from "phaser/src/physics/matter-js/lib/body/Body.js";
 import Composite from "phaser/src/physics/matter-js/lib/body/Composite.js";
-import { side, worldWidth } from "../world.js";
+import { car, lobby, side, worldWidth } from "../world.js";
 import { bridgeSteps } from "../levels.js";
 
 export const tickRate = 60;
@@ -27,6 +27,11 @@ export class Physics {
 
     // A standing player's center is at y = 0. Positive y points down.
     this.bridge = layout.bridge;
+    this.relay = layout.relay;
+    this.runnerId = null;
+    this.resetTicks = 0;
+    this.ink = 0;
+    this.relayLocked = false;
     this.course = layout.course;
     this.courseTick = 0;
     this.offset = 0;
@@ -34,10 +39,15 @@ export class Physics {
     this.spawns = layout.spawns;
     this.stairsOpen = false;
     this.platforms = [];
-    if (this.bridge) {
-      const { left, right, rise } = this.bridge;
+    if (this.bridge || this.relay) {
+      const { left, right, rise = 0 } = this.bridge ?? this.relay;
       this.platform(-width / 2, left + width / 2, -rise);
       this.platform(right, width / 2 - right, 0);
+      if (this.relay?.split) {
+        const { island, lower } = this.relay.split;
+        this.platform(island.left, island.width, island.y);
+        this.setRoute(lower);
+      }
     } else if (this.course) {
       for (const { left, width, y, direction } of this.course.platforms) {
         const floor = this.platform(left, width, y, side / 2);
@@ -54,6 +64,25 @@ export class Physics {
       })
     );
     Composite.add(this.engine.world, walls);
+  }
+
+  addCar() {
+    const carCategory = 2;
+    this.car = Bodies.rectangle(car.x, 0, car.width, car.height, {
+      friction: 0,
+      frictionAir: 0.08,
+      inertia: Infinity,
+      mass: 1.2,
+      collisionFilter: { category: carCategory },
+    });
+    // Stop only the car, leaving room to jump behind it and push it back.
+    const stops = [-1, 1].map(sign =>
+      Bodies.rectangle(sign * (lobby.limit - side), 0, side, side, {
+        isStatic: true,
+        collisionFilter: { mask: carCategory },
+      })
+    );
+    Composite.add(this.engine.world, [this.car, ...stops]);
   }
 
   platform(left, width, y, depth = side * 5) {
@@ -163,7 +192,7 @@ export class Physics {
       const { bodyA, bodyB } = collision;
       if (body !== bodyA && body !== bodyB) continue;
       const target = body === bodyA ? bodyB : bodyA;
-      if (target.isStatic || !this.isGrounded(target)) continue;
+      if (target === this.car || target.isStatic || !this.isGrounded(target)) continue;
       if (Math.sign(target.position.x - body.position.x) !== direction) continue;
 
       player.climb = { target, direction };
@@ -212,18 +241,100 @@ export class Physics {
       Body.setVelocity(body, { x: speed + ride * delta, y: body.velocity.y });
     }
     Engine.update(this.engine, 1000 / tickRate);
-    if (this.bridge || this.course) {
+    if (this.relay && !this.relayLocked) this.updateRelay(players);
+    if (this.bridge || this.course || this.relay) {
       const raised = this.bridge && this.updateBridge(players);
       this.respawnFalls(players, raised);
     }
   }
 
+  removePlatform(floor) {
+    this.remove(floor);
+    this.platforms.splice(this.platforms.indexOf(floor), 1);
+  }
+
+  setRoute(platforms) {
+    for (const floor of this.route ?? []) this.removePlatform(floor);
+    this.route = platforms.map(({ left, width, y }) => this.platform(left, width, y, side / 2));
+  }
+
+  resetRelay() {
+    if (this.inkFloor) this.removePlatform(this.inkFloor);
+    this.inkFloor = null;
+    this.ink = 0;
+    this.runnerId = null;
+    if (this.relay.split) {
+      // Leave the gap empty long enough for both routes to drop their riders.
+      this.setRoute([]);
+      this.resetTicks = tickRate;
+    }
+  }
+
+  updateRelay(players) {
+    const { left, right, bell, height, finish, seconds, split } = this.relay;
+    if (this.resetTicks) {
+      if (--this.resetTicks === 0) this.setRoute(split.lower);
+      return;
+    }
+    if (split && this.runnerId === null) {
+      const runner = players.find(({ body }) => this.onPiston(body, split.piston));
+      if (runner) {
+        this.runnerId = runner.id;
+        this.setRoute(split.upper);
+      }
+      return;
+    }
+    if (split && !players.some(player => player.id === this.runnerId && player.body.position.y <= side * 3)) {
+      this.resetRelay();
+      return;
+    }
+    if (!this.ink) {
+      if (!split) {
+        for (const player of players) {
+          if (player.body.position.x >= right - side / 2) this.respawn(player, players);
+        }
+      }
+      const rang = players.some(({ id, body }) =>
+        this.powers.get(id) === "Jumper" && body.velocity.y < 0 &&
+        Math.abs(body.position.x - bell) <= side && body.position.y <= -height
+      );
+      if (!rang) return;
+      this.ink = Math.round(seconds * tickRate);
+      const start = split ? split.island.left + split.island.width : left;
+      this.inkFloor = this.platform(start, right - start, 0, side / 2);
+      // Don't trap anyone already falling inside the newly drawn line.
+      for (const player of players) {
+        const { x, y } = player.body.position;
+        if (x > start && x < right && y > 1) this.respawn(player, players);
+      }
+      return;
+    }
+
+    const finished = players.some(({ id, body }) =>
+      (split ? id === this.runnerId : this.powers.get(id) === "Sprinter") && body.position.x >= finish &&
+      this.isGrounded(body) && Math.abs(body.position.y) < 1
+    );
+    if (finished) {
+      this.relayLocked = true;
+      this.ink = 0;
+      if (split) {
+        // Let late teammates and respawns reach the middle after the race.
+        const step = split.lower[0];
+        this.platform(step.left, step.width, step.y, side / 2);
+      }
+    } else if (--this.ink === 0) {
+      this.resetRelay();
+    }
+  }
+
+  onPiston(body, piston) {
+    const { x, y } = body.position;
+    return Math.abs(x - piston.x) <= piston.width / 2 && Math.abs(y) < 1 && this.isGrounded(body);
+  }
+
   updateBridge(players) {
     const { piston } = this.bridge;
-    const pressed = !this.stairsOpen && players.some(({ body }) => {
-      const { x, y } = body.position;
-      return Math.abs(x - piston.x) <= piston.width / 2 && Math.abs(y) < 1 && this.isGrounded(body);
-    });
+    const pressed = !this.stairsOpen && players.some(({ body }) => this.onPiston(body, piston));
     if (pressed) {
       this.stairsOpen = true;
       for (const step of bridgeSteps(this.bridge)) {
@@ -244,14 +355,18 @@ export class Physics {
       const fell = y > side * 3;
       if (fell || insideSteps) {
         if (fell) player.deaths++;
-        this.remove(body);
-        const spawn = this.spawns.find(x => players.every(other =>
-          other === player || Math.abs(other.body.position.x - x) >= side
-        ));
-        player.body = this.spawn(spawn ?? this.spawns[0]);
-        player.headJump = false;
-        player.climb = null;
+        this.respawn(player, players);
       }
     }
+  }
+
+  respawn(player, players) {
+    this.remove(player.body);
+    const spawn = this.spawns.find(x => players.every(other =>
+      other === player || Math.abs(other.body.position.x - x) >= side
+    ));
+    player.body = this.spawn(spawn ?? this.spawns[0]);
+    player.headJump = false;
+    player.climb = null;
   }
 }

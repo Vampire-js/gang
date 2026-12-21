@@ -41,6 +41,45 @@ export const levels = [
     },
     door: { x: 28 * side, width: 64, height: 96 },
   },
+  {
+    limit: 19 * side,
+    spawns: [-12, -9, -14, -16, -18].map(x => x * side),
+    relay: {
+      bell: -11 * side,
+      height: 3.75 * side,
+      left: -7 * side,
+      right: 7 * side,
+      finish: 7.5 * side,
+      seconds: 2.3,
+    },
+    door: { x: 18 * side, width: 64, height: 96 },
+  },
+  {
+    limit: 22 * side,
+    spawns: [-13, -15, -17, -19, -21].map(x => x * side),
+    relay: {
+      left: -12 * side,
+      right: 12 * side,
+      bell: -9 * side,
+      height: 9.75 * side,
+      finish: 12.5 * side,
+      seconds: 2,
+      split: {
+        piston: { x: 0, width: 2 * side },
+        island: { left: -2 * side, width: 4 * side, y: 0 },
+        lower: [
+          { left: -9 * side, width: 4 * side, y: -side },
+          { left: 5 * side, width: 4 * side, y: -side },
+        ],
+        upper: [
+          { left: -20 * side, width: 3 * side, y: -2 * side },
+          { left: -14 * side, width: 3 * side, y: -4 * side },
+          { left: -10 * side, width: 26 * side, y: -6 * side },
+        ],
+      },
+    },
+    door: { x: 20 * side, width: 64, height: 96 },
+  },
 ];
 
 export function bridgeSteps({ left, right, rise, steps }) {

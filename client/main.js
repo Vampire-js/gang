@@ -4,6 +4,12 @@ import "@fontsource/caveat-brush/latin-400.css";
 import { LobbyScene } from "./LobbyScene.js";
 import { maxNameLength, validName } from "../world.js";
 
+const help = document.querySelector("#help");
+const guide = document.querySelector("#how-to-play");
+help.hidden = false;
+help.onclick = () => guide.showModal();
+guide.onkeydown = guide.onkeyup = event => event.stopPropagation();
+
 const fullscreen = document.querySelector("#fullscreen");
 fullscreen.hidden = !document.fullscreenEnabled;
 

@@ -1,5 +1,6 @@
 import { maxNameLength, minPlayers, roomSize, validName } from "../world.js";
 import { levels } from "../levels.js";
+import { updateLevelTitle } from "./levelTitle.js";
 import jumper from "./art/springy.svg";
 import sprinter from "./art/sprinter.svg";
 
@@ -11,6 +12,11 @@ const powers = {
 export function setupRooms(send, stopMoving) {
   const dialog = document.querySelector("#room-dialog");
   const form = document.querySelector("#room-form");
+  const menu = document.querySelector("#room-menu");
+  const openRooms = document.querySelector("#open-rooms");
+  const randomRoom = document.querySelector("#random-room");
+  const queueStatus = document.querySelector("#queue-status");
+  const cancelQueue = document.querySelector("#cancel-queue");
   const name = document.querySelector("#room-name");
   const code = document.querySelector("#room-id");
   const keypad = document.querySelector("#keypad");
@@ -112,8 +118,24 @@ export function setupRooms(send, stopMoving) {
     start.textContent = room.results ? "Pick a level" : "Start";
   }
 
-  function open(creating) {
+  function showMenu() {
     stopMoving();
+    document.querySelector("#room-heading").textContent = "Rooms";
+    menu.hidden = false;
+    form.hidden = true;
+    if (!dialog.open) dialog.showModal();
+    document.querySelector("#create-room").focus();
+  }
+
+  function updateQueue(count) {
+    openRooms.hidden = count > 0;
+    queueStatus.hidden = cancelQueue.hidden = !count;
+    queueStatus.textContent = count > 1 ? `${count}/${roomSize} · Matching...` : "Waiting for players...";
+  }
+
+  function open(creating) {
+    menu.hidden = true;
+    form.hidden = false;
     form.reset();
     error.textContent = "";
     const title = creating ? "Create room" : "Join room";
@@ -124,13 +146,20 @@ export function setupRooms(send, stopMoving) {
     document.querySelector("#name-field").hidden = !creating;
     document.querySelector("#code-field").hidden = creating;
     keypad.hidden = creating;
-    dialog.showModal();
+    randomRoom.hidden = creating;
     (creating ? name : code).focus();
   }
 
   document.querySelector("#create-room").onclick = () => open(true);
   document.querySelector("#join-room").onclick = () => open(false);
-  document.querySelector("#cancel-room").onclick = () => dialog.close();
+  openRooms.onclick = showMenu;
+  document.querySelector("#close-rooms").onclick = () => dialog.close();
+  document.querySelector("#cancel-room").onclick = showMenu;
+  randomRoom.onclick = () => {
+    send("queue");
+    dialog.close();
+  };
+  cancelQueue.onclick = () => send("cancelQueue");
   document.querySelector("#leave-room").onclick = () => send("leave");
   document.querySelector("#copy-code").onclick = async () => {
     try {
@@ -168,16 +197,21 @@ export function setupRooms(send, stopMoving) {
   };
 
   return {
+    updateQueue,
     showError(message) {
       error.textContent = message;
     },
     update(room, players, myId) {
+      updateLevelTitle(room?.level);
       picker.close();
       updateResults(room, myId);
       roster.hidden = !room?.code || (room.level !== null && players.length > 0);
       if (!roster.hidden) updateRoster(room, myId);
       document.querySelector("#rooms").hidden = !room;
-      if (!room || room.code) dialog.close();
+      if (!room || room.code) {
+        dialog.close();
+        updateQueue(0);
+      }
       updatePower(room?.members.find(member => member.id === myId));
       if (!room) return;
       document.querySelector("#room-actions").hidden = Boolean(room.code);
@@ -192,12 +226,8 @@ export function setupRooms(send, stopMoving) {
         progress.textContent = `Level ${room.level + 1} complete!`;
       } else if (!players.some(player => player.id === myId)) {
         progress.textContent = `Watching ${players[0].name}`;
-      } else if (levels[room.level].course) {
-        progress.textContent = `Level ${room.level + 1} · Ride the moving platforms to the door`;
-      } else if (levels[room.level].bridge && !room.stairsOpen) {
-        progress.textContent = `Level ${room.level + 1} · Reach the piston to extend the stairs`;
       } else {
-        progress.textContent = `Level ${room.level + 1} · Reach the door on the right`;
+        progress.textContent = "";
       }
     },
   };

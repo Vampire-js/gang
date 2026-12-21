@@ -1,5 +1,6 @@
 export const side = 44;
 export const lobby = { limit: 60 * side };
+export const car = { x: 5 * side, width: 2 * side, height: side };
 export const minPlayers = 2;
 export const roomSize = 5;
 

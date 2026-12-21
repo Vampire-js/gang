@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
-import { WebSocketServer } from "ws";
-import { maxChatLength, roomSize, validName } from "../world.js";
+import { WebSocket, WebSocketServer } from "ws";
+import { maxChatLength, minPlayers, roomSize, validName } from "../world.js";
 import { tickRate } from "./physics.js";
 import { Room } from "./Room.js";
 
@@ -8,6 +8,8 @@ export function attachLobby({ httpServer }) {
   const lobby = new WebSocketServer({ noServer: true, maxPayload: 1024 });
   const publicLobby = new Room();
   const rooms = new Map();
+  const waiting = new Map();
+  let matchTimer;
   let nextId = 1;
   let stats = null;
 
@@ -21,6 +23,34 @@ export function attachLobby({ httpServer }) {
     return room;
   }
 
+  function match() {
+    clearTimeout(matchTimer);
+    matchTimer = null;
+    for (const client of waiting.keys()) {
+      if (client.readyState !== WebSocket.OPEN) waiting.delete(client);
+    }
+    if (waiting.size < minPlayers) return updateQueue();
+    const group = [...waiting.values()];
+    waiting.clear();
+    const destination = createRoom("Random gang");
+    // Room.host is the first member to enter.
+    const [host] = group.splice(randomInt(group.length), 1);
+    host(destination);
+    for (const transfer of group) transfer(destination);
+  }
+
+  function updateQueue() {
+    if (waiting.size >= roomSize) return match();
+    if (waiting.size < minPlayers) {
+      clearTimeout(matchTimer);
+      matchTimer = null;
+    } else if (!matchTimer) {
+      matchTimer = setTimeout(match, 4000);
+    }
+    const message = JSON.stringify({ type: "queue", count: waiting.size });
+    for (const client of waiting.keys()) client.send(message);
+  }
+
   function join(client, name) {
     const player = {
       id: nextId++,
@@ -32,6 +62,7 @@ export function attachLobby({ httpServer }) {
     room.add(client, player);
 
     function leave() {
+      if (waiting.delete(client)) updateQueue();
       room.remove(client);
       if (room.code && !room.players.size) rooms.delete(room.code);
     }
@@ -54,6 +85,12 @@ export function attachLobby({ httpServer }) {
         const text = input.slice(5).trim();
         if (!text || text.length > maxChatLength || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(text)) return;
         room.broadcast(JSON.stringify({ type: "chat", senderId: player.id, name: player.metadata.name, text }));
+      } else if (input === "queue" && !room.code && !waiting.has(client)) {
+        waiting.set(client, transfer);
+        updateQueue();
+      } else if (input === "cancelQueue" && waiting.delete(client)) {
+        client.send(JSON.stringify({ type: "queue", count: 0 }));
+        updateQueue();
       } else if (input.startsWith("create:") && !room.code) {
         const roomName = input.slice(7).trim();
         if (!validName(roomName)) return reject("Enter a valid room name.");
@@ -124,6 +161,7 @@ export function attachLobby({ httpServer }) {
   }, 1000 / tickRate);
 
   httpServer.once("close", () => {
+    clearTimeout(matchTimer);
     clearInterval(timer);
     for (const client of lobby.clients) client.terminate();
     lobby.close();

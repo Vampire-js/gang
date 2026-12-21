@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { lobby, side, worldWidth } from "../world.js";
+import { car, lobby, side, worldWidth } from "../world.js";
 import { levels } from "../levels.js";
 import { connectLobby } from "./connection.js";
 import { Player } from "./Player.js";
@@ -11,6 +11,7 @@ import { setupRooms } from "./rooms.js";
 import squareArt from "./art/square.svg";
 import groundArt from "./art/ground.svg";
 import doorArt from "./art/door.svg";
+import carArt from "./art/car.svg";
 import musicTrack from "./art/music/gang.mp3";
 
 export class LobbyScene extends Phaser.Scene {
@@ -24,6 +25,7 @@ export class LobbyScene extends Phaser.Scene {
     loadPlayerFace(this.load);
     this.load.image("ground", groundArt);
     this.load.image("door", doorArt);
+    this.load.image("car", carArt);
     this.load.audio("gang", musicTrack);
   }
 
@@ -34,6 +36,17 @@ export class LobbyScene extends Phaser.Scene {
     this.ground = this.add.tileSprite(0, 0, 1, 36, "ground").setOrigin(0);
     this.world = this.add.container();
     this.bridge = new Bridge(this, this.world);
+    this.car = this.add.container().setVisible(false);
+    this.world.add(this.car);
+    this.car.add(this.add.image(0, 0, "car").setOrigin(0.5, 1).setDisplaySize(car.width, car.height));
+    this.wheels = [-25, 25].map(x => {
+      const wheel = this.add.graphics({ x, y: -9 });
+      wheel.fillStyle(0x34322e).fillCircle(0, 0, 9);
+      wheel.fillStyle(0xfffdf6).fillCircle(0, 0, 5);
+      wheel.lineStyle(2, 0x34322e).lineBetween(-4, 0, 4, 0);
+      this.car.add(wheel);
+      return wheel;
+    });
     this.layout = lobby;
     this.door = this.add.image(0, 0, "door").setOrigin(0.5, 1).setVisible(false);
     this.world.add(this.door);
@@ -61,10 +74,11 @@ export class LobbyScene extends Phaser.Scene {
     const receiveChat = setupChat(text => this.connection.chat(text), stopMoving);
     this.rooms = setupRooms(input => this.connection.send(input), stopMoving);
     this.connection = connectLobby(
-      this.playerName, this.syncRoom.bind(this), receiveChat, this.rooms.showError,
+      this.playerName, this.syncRoom.bind(this), receiveChat, this.rooms,
       () => this.game.loop.actualFps,
     );
     this.bindControls();
+    document.querySelector("#help").addEventListener("click", this.stopMoving);
   }
 
   playMusic() {
@@ -88,7 +102,7 @@ export class LobbyScene extends Phaser.Scene {
 
   resize({ width, height }) {
     const floor = Math.round(height * 0.75);
-    const scale = Math.min(1, height / 400);
+    const scale = Math.min(1, height / (this.layout.relay?.split ? 850 : 400));
     const layoutWidth = worldWidth(this.layout);
     const lobbyWidth = Math.max(width, layoutWidth * scale);
     const left = -lobbyWidth / 2;
@@ -102,7 +116,7 @@ export class LobbyScene extends Phaser.Scene {
 
   loadLayout(layout) {
     this.layout = layout;
-    this.ground.setVisible(!layout.bridge && !layout.course);
+    this.ground.setVisible(!layout.bridge && !layout.course && !layout.relay);
     this.wind.grass.setVisible(layout === lobby);
     this.wind.gust.setVisible(layout === lobby);
     this.dust.killAll();
@@ -173,14 +187,24 @@ export class LobbyScene extends Phaser.Scene {
     const changedRoom = room?.code !== this.room?.code;
     const changedLevel = changedRoom || room?.level !== this.room?.level;
     if (changedRoom) clearChat();
+    if (room?.carX !== this.room?.carX) {
+      this.car.setVisible(room?.carX !== undefined);
+      if (this.car.visible) {
+        this.car.x = room.carX;
+        for (const wheel of this.wheels) wheel.rotation = room.carX / 9;
+      }
+    }
     if (changedLevel) {
       this.stopMoving();
       this.loadLayout(levels[room?.level] ?? lobby);
     }
     const bridgeChanged = room?.stairsOpen !== this.room?.stairsOpen;
-    if (changedLevel || bridgeChanged) this.bridge.draw(this.layout, room?.stairsOpen);
+    const routeChanged = room?.runnerId !== this.room?.runnerId ||
+      room?.resetting !== this.room?.resetting ||
+      room?.relayLocked !== this.room?.relayLocked;
+    if (changedLevel || bridgeChanged || routeChanged) this.bridge.draw(this.layout, room);
     if (this.layout.course) this.bridge.movePlatforms(room.offset);
-    if (changedLevel || bridgeChanged || this.players.size !== states.length || room?.count !== this.room?.count) {
+    if (changedLevel || this.players.size !== states.length || room?.count !== this.room?.count) {
       this.rooms.update(room, states, myId);
       this.touchPanel.hidden = !states.some(player => player.id === myId);
     }
@@ -211,6 +235,9 @@ export class LobbyScene extends Phaser.Scene {
     const local = this.players.get(myId);
     if (local) this.world.bringToTop(local);
     this.followedPlayer = local ?? this.players.values().next().value;
+    if (this.layout.relay && (!this.layout.relay.split || room.runnerId !== null)) {
+      this.bridge.updateRelay(this.layout.relay, room.ink, room.relayLocked, this.followedPlayer?.x ?? 0);
+    }
     if (this.followedPlayer) {
       this.cameraTarget.x = this.followedPlayer.x * this.world.scaleX;
       if (changedLevel || !local) {

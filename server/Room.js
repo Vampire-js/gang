@@ -1,7 +1,7 @@
 import { WebSocket } from "ws";
 import { randomInt } from "node:crypto";
 import { levels } from "../levels.js";
-import { lobby, minPlayers, side } from "../world.js";
+import { car, lobby, minPlayers, side } from "../world.js";
 import { Physics, tickRate } from "./physics.js";
 
 const angryAfterTicks = 3 * tickRate;
@@ -32,7 +32,9 @@ export class Room {
     this.index = index;
     this.level = levels[index];
     this.results = null;
+    if (this.level?.relay) this.ensureRelayPowers();
     this.physics = new Physics(this.level ?? lobby, this.powers);
+    if (!this.code) this.physics.addCar();
     let slot = 0;
     for (const player of this.players.values()) {
       this.spawn(player, this.level?.spawns[slot] ?? slot * 2 * side);
@@ -92,10 +94,17 @@ export class Room {
     const occupied = Array.from(this.players.values(), player => player.body?.position.x);
     for (let distance = 0; distance <= lobby.limit; distance += side * 2) {
       for (const x of [distance, -distance]) {
+        if (this.physics.car && Math.abs(this.physics.car.position.x - x) < (car.width + side) / 2) continue;
         if (!occupied.some(other => Math.abs(other - x) < side)) return x;
       }
     }
     return 0;
+  }
+
+  ensureRelayPowers() {
+    if (this.players.size < minPlayers || new Set(this.powers.values()).size > 1) return;
+    const remaining = this.powers.get(this.host.id);
+    this.powers.set(this.host.id, powers.find(power => power !== remaining));
   }
 
   remove(client) {
@@ -104,7 +113,8 @@ export class Room {
     player.body = null;
     this.players.delete(client);
     this.powers.delete(player.id);
-    if (this.level && this.players.size < minPlayers) this.loadLevel(null);
+    if (this.level?.relay && !this.physics.relayLocked) this.ensureRelayPowers();
+    if (!this.players.size || (this.level && this.players.size < minPlayers)) this.loadLevel(null);
     else this.checkCompletion();
     this.publish();
   }
@@ -127,7 +137,9 @@ export class Room {
     for (const player of active) {
       player.supportTicks = supporting.has(player.body) ? player.supportTicks + 1 : 0;
     }
-    if (this.level && (!this.level.bridge || this.physics.stairsOpen)) {
+    const unlocked = (!this.level?.bridge || this.physics.stairsOpen) &&
+      (!this.level?.relay || this.physics.relayLocked);
+    if (this.level && unlocked) {
       const door = this.level.door;
       for (const player of active) {
         const { x, y } = player.body.position;
@@ -149,7 +161,12 @@ export class Room {
       results: this.results,
       stairsOpen: this.physics.stairsOpen,
       offset: this.physics.offset,
+      ink: Math.ceil(this.physics.ink * 10 / tickRate) / 10,
+      relayLocked: this.physics.relayLocked,
+      runnerId: this.physics.runnerId,
+      resetting: this.physics.resetTicks > 0,
       hostId: this.host?.id ?? null,
+      carX: this.physics.car ? Math.round(this.physics.car.position.x) : undefined,
     };
     const update = {};
     const roomChanges = changes(this.lastRoom, room);
