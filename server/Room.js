@@ -32,7 +32,7 @@ export class Room {
     this.index = index;
     this.level = levels[index];
     this.results = null;
-    if (this.level?.relay) this.ensureRelayPowers();
+    if (this.level?.relay || this.level?.puzzle) this.ensureRelayPowers();
     this.physics = new Physics(this.level ?? lobby, this.powers);
     if (!this.code) this.physics.addCar();
     let slot = 0;
@@ -113,7 +113,8 @@ export class Room {
     player.body = null;
     this.players.delete(client);
     this.powers.delete(player.id);
-    if (this.level?.relay && !this.physics.relayLocked) this.ensureRelayPowers();
+    if ((this.level?.relay && !this.physics.relayLocked) ||
+        (this.physics.puzzle && !this.physics.puzzle.solved)) this.ensureRelayPowers();
     if (!this.players.size || (this.level && this.players.size < minPlayers)) this.loadLevel(null);
     else this.checkCompletion();
     this.publish();
@@ -137,7 +138,8 @@ export class Room {
     for (const player of active) {
       player.supportTicks = supporting.has(player.body) ? player.supportTicks + 1 : 0;
     }
-    const unlocked = (!this.level?.bridge || this.physics.stairsOpen) &&
+    const unlocked = (!this.physics.puzzle || this.physics.puzzle.solved) &&
+      (!this.level?.bridge || this.physics.stairsOpen) &&
       (!this.level?.relay || this.physics.relayLocked);
     if (this.level && unlocked) {
       const door = this.level.door;
@@ -154,6 +156,7 @@ export class Room {
   }
 
   publish(joiningClient) {
+    const puzzle = this.physics.puzzle;
     const room = {
       code: this.code,
       name: this.name,
@@ -161,6 +164,11 @@ export class Room {
       results: this.results,
       stairsOpen: this.physics.stairsOpen,
       offset: this.physics.offset,
+      pressed: puzzle?.pressed ?? 0,
+      ringing: puzzle?.ringing ?? -1,
+      solved: puzzle?.solved ?? false,
+      crateX: puzzle?.crate ? Math.round(puzzle.crate.position.x) : null,
+      crateY: puzzle?.crate ? Math.round(puzzle.crate.position.y) : null,
       ink: Math.ceil(this.physics.ink * 10 / tickRate) / 10,
       relayLocked: this.physics.relayLocked,
       runnerId: this.physics.runnerId,

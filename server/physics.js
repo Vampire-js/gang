@@ -5,6 +5,7 @@ import Body from "phaser/src/physics/matter-js/lib/body/Body.js";
 import Composite from "phaser/src/physics/matter-js/lib/body/Composite.js";
 import { car, lobby, side, worldWidth } from "../world.js";
 import { bridgeSteps } from "../levels.js";
+import { Puzzle } from "./Puzzle.js";
 
 export const tickRate = 60;
 const moveSpeed = 260 / tickRate;
@@ -64,6 +65,7 @@ export class Physics {
       })
     );
     Composite.add(this.engine.world, walls);
+    if (layout.puzzle) this.puzzle = new Puzzle(this, layout.puzzle);
   }
 
   addCar() {
@@ -96,9 +98,14 @@ export class Physics {
   }
 
   movePlatforms() {
-    const { travel, period } = this.course;
-    const phase = ++this.courseTick * 2 * Math.PI / (period * tickRate);
-    const next = Math.round(travel * Math.sin(phase));
+    let next;
+    if (this.puzzle) {
+      next = this.puzzle.ferryOffset();
+    } else {
+      const { travel, period } = this.course;
+      const phase = ++this.courseTick * 2 * Math.PI / (period * tickRate);
+      next = Math.round(travel * Math.sin(phase));
+    }
     const delta = next - this.offset;
     for (const [floor, direction] of this.movers) {
       Body.translate(floor, { x: direction * delta, y: 0 });
@@ -192,7 +199,7 @@ export class Physics {
       const { bodyA, bodyB } = collision;
       if (body !== bodyA && body !== bodyB) continue;
       const target = body === bodyA ? bodyB : bodyA;
-      if (target === this.car || target.isStatic || !this.isGrounded(target)) continue;
+      if (target === this.car || target === this.puzzle?.crate || target.isStatic || !this.isGrounded(target)) continue;
       if (Math.sign(target.position.x - body.position.x) !== direction) continue;
 
       player.climb = { target, direction };
@@ -202,7 +209,7 @@ export class Physics {
   }
 
   step(players) {
-    const delta = this.course ? this.movePlatforms() : 0;
+    const delta = this.movers.size ? this.movePlatforms() : 0;
     for (const player of players) {
       const { body } = player;
       const direction = player.stepTicks > 0 ? player.stepDirection : player.direction;
@@ -241,6 +248,7 @@ export class Physics {
       Body.setVelocity(body, { x: speed + ride * delta, y: body.velocity.y });
     }
     Engine.update(this.engine, 1000 / tickRate);
+    this.puzzle?.step(players, tickRate);
     if (this.relay && !this.relayLocked) this.updateRelay(players);
     if (this.bridge || this.course || this.relay) {
       const raised = this.bridge && this.updateBridge(players);
@@ -319,8 +327,9 @@ export class Physics {
       this.ink = 0;
       if (split) {
         // Let late teammates and respawns reach the middle after the race.
-        const step = split.lower[0];
-        this.platform(step.left, step.width, step.y, side / 2);
+        for (const step of split.lower) {
+          if (step.left < split.island.left) this.platform(step.left, step.width, step.y, side / 2);
+        }
       }
     } else if (--this.ink === 0) {
       this.resetRelay();

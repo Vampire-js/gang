@@ -1,5 +1,27 @@
 import { side } from "./world.js";
 
+function tile(left, width, y, direction = 0) {
+  return { left: left * side, width: width * side, y: y * side, direction };
+}
+
+function puzzle(limit, spawns, door, platforms, rules) {
+  return {
+    limit: limit * side,
+    spawns: spawns.map(x => x * side),
+    course: { platforms },
+    door: { x: door * side, width: 64, height: 96 },
+    puzzle: { bells: [], plates: [], bridges: [], ...rules },
+  };
+}
+
+function plate(x, y = 0, cargo = false) {
+  return { x: x * side, y: y * side, width: 2 * side, cargo };
+}
+
+function bell(x, height) {
+  return { x: x * side, height: height * side };
+}
+
 // Coordinates are relative to the floor center. Array order sets the level number.
 export const levels = [
   {
@@ -80,6 +102,53 @@ export const levels = [
     },
     door: { x: 20 * side, width: 64, height: 96 },
   },
+  // 6: The counterweight doubles as a launch pad for the high switch.
+  puzzle(22, [-13, -15, -17, -19, -21], 20, [
+    tile(-23, 21, 0), tile(-6, 3, -5), tile(10, 13, 0),
+  ], {
+    type: "counterweight", crate: -11 * side,
+    goal: "Three plates at once",
+    plates: [plate(-8, 0, true), plate(-17), plate(-4.5, -5)],
+    bridges: [tile(-2, 12, 0)],
+  }),
+  // 7: Split up and time two jumps. The exit is back at the start.
+  puzzle(22, [-2, 2, -4, 4, 0], 0, [
+    tile(-6, 12, 0), tile(-11, 2, -2), tile(-17, 2, -1), tile(-23, 3, -3),
+    tile(9, 2, -1), tile(14, 2, -3), tile(20, 3, -2),
+  ], {
+    type: "duet", seconds: 0.55,
+    goal: "Two bells, one beat",
+    bells: [bell(-21, 5.5), bell(21, 4.5)],
+  }),
+  // 8: A player on shore drives the ferry; the passenger builds the return path.
+  puzzle(24, [-14, -16, -18, -20, -22], 23, [
+    tile(-25, 14, 0), tile(-9, 3, -1, 1), tile(11, 14, 0),
+    tile(15, 2, -2), tile(20, 3, -4),
+  ], {
+    type: "ferry", travel: 15 * side,
+    goal: "Hold to sail",
+    plates: [plate(-19), plate(21, -4)],
+    bridges: [tile(-11, 22, 0)],
+  }),
+  // 9: Deliver the crate, not the runner, before the ink dries.
+  puzzle(22, [-12, -15, -17, -19, -21], 20, [
+    tile(-23, 17, 0), tile(6, 17, 0),
+  ], {
+    type: "cargo", crate: -9 * side, seconds: 2.85,
+    goal: "Deliver the crate",
+    bells: [bell(-17, 3.8)], plates: [plate(9, 0, true)],
+    bridges: [tile(-6, 12, 0)],
+  }),
+  // 10: The bell trades the approach bridge for two short-lived stepping stones.
+  puzzle(30, [-20, -22, -24, -26, -28], 28, [
+    tile(-31, 18, 0), tile(-4, 8, 0), tile(20, 11, 0),
+  ], {
+    type: "switchback", crate: -18 * side, seconds: 3.7,
+    goal: "Trade bridges",
+    plates: [plate(-15, 0, true), plate(22)],
+    bells: [bell(-2, 3.8)],
+    bridges: [tile(-13, 9, 0), tile(7, 3, -2), tile(14, 3, -1)],
+  }),
 ];
 
 export function bridgeSteps({ left, right, rise, steps }) {
@@ -89,4 +158,11 @@ export function bridgeSteps({ left, right, rise, steps }) {
     width,
     y: -rise + (i + 1) * rise / steps,
   }));
+}
+
+export function bridgeVisible(type, index, pressed, timed, solved) {
+  if (solved) return true;
+  if (type === "cargo") return timed;
+  if (type === "switchback") return index === 0 ? Boolean(pressed & 1) && !timed : timed;
+  return false;
 }

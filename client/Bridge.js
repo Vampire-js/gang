@@ -1,4 +1,4 @@
-import { bridgeSteps } from "../levels.js";
+import { bridgeSteps, bridgeVisible } from "../levels.js";
 import { side, worldWidth } from "../world.js";
 
 const ink = 0x34322e;
@@ -19,6 +19,7 @@ export class Bridge {
     }
     if (layout.course) {
       for (const { left, width, y, direction } of layout.course.platforms) {
+        if (direction && room.solved) continue;
         const tile = this.scene.add.container(left, y);
         this.layer.add(tile);
         this.platform(0, 0, width, tile);
@@ -35,6 +36,7 @@ export class Bridge {
         }
         tile.add(arrows);
       }
+      if (layout.puzzle) this.drawPuzzle(layout.puzzle, room);
       return;
     }
     if (!layout.bridge) return;
@@ -64,8 +66,9 @@ export class Bridge {
       const route = room.resetting ? [] : pressed ? split.upper : split.lower;
       for (const tile of [split.island, ...route]) this.platform(tile.left, tile.y, tile.width);
       if (room.relayLocked) {
-        const step = split.lower[0];
-        this.platform(step.left, step.y, step.width);
+        for (const step of split.lower) {
+          if (step.left < split.island.left) this.platform(step.left, step.y, step.width);
+        }
       }
       this.drawPiston(split.piston, pressed);
       if (!pressed) return;
@@ -84,27 +87,85 @@ export class Bridge {
     }
     this.layer.add(marks);
 
-    this.bell = this.scene.add.graphics({ x: bell, y: -height - side });
-    this.bell.lineStyle(2, ink).strokeCircle(0, -40, 5);
-    this.bell.fillStyle(0x34322e).fillCircle(0, 0, 5);
+    this.bell = this.drawBell({ x: bell, height });
+    this.inkLine = this.drawInk(start, right);
+    this.clock = this.makeClock();
+  }
+
+  drawBell({ x, height }) {
+    const bell = this.scene.add.graphics({ x, y: -height - side });
+    bell.lineStyle(2, ink).strokeCircle(0, -40, 5);
+    bell.fillStyle(ink).fillCircle(0, 0, 5);
     const outline = [
       [-22, -4], [-15, -14], [-13, -27], [-8, -34], [1, -37],
       [10, -33], [14, -26], [16, -13], [23, -5],
     ].map(([x, y]) => ({ x, y }));
-    this.bell.fillStyle(0xfaf7ee).fillPoints(outline, true).strokePoints(outline, true);
-    this.bell.lineBetween(-17, -10, 17, -11);
-    this.layer.add(this.bell);
+    bell.fillStyle(0xfaf7ee).fillPoints(outline, true).strokePoints(outline, true);
+    bell.lineBetween(-17, -10, 17, -11);
+    this.layer.add(bell);
+    return bell;
+  }
 
-    this.inkLine = this.scene.add.graphics();
-    this.inkLine.lineStyle(4, ink).lineBetween(start, 0, right, 0);
-    this.inkLine.lineStyle(2, ink, 0.6).lineBetween(start, 5, right, 3);
+  drawInk(start, right, y = 0) {
+    const line = this.scene.add.graphics({ y });
+    line.lineStyle(4, ink).lineBetween(start, 0, right, 0);
+    line.lineStyle(2, ink, 0.6).lineBetween(start, 5, right, 3);
     for (let x = start; x < right - 12; x += 9) {
-      this.inkLine.lineBetween(x, 16 + 3 * Math.sin(x), x + 11, 4);
+      line.lineBetween(x, 16 + 3 * Math.sin(x), x + 11, 4);
     }
-    this.clock = this.scene.add.text(0, 25, "", {
+    this.layer.add(line);
+    return line;
+  }
+
+  makeClock() {
+    const clock = this.scene.add.text(0, 25, "", {
       fontFamily: '"Caveat Brush", cursive', fontSize: "24px", color: "#34322e",
     }).setOrigin(0.5, 0);
-    this.layer.add([this.inkLine, this.clock]);
+    this.layer.add(clock);
+    return clock;
+  }
+
+  drawPuzzle(puzzle, room) {
+    puzzle.bridges.forEach(({ left, width, y }, index) => {
+      if (bridgeVisible(puzzle.type, index, room.pressed, room.ink > 0, room.solved)) {
+        this.drawInk(left, left + width, y);
+      } else {
+        const guide = this.scene.add.graphics();
+        guide.lineStyle(2, ink, 0.4);
+        for (let x = left; x < left + width; x += 17) guide.lineBetween(x, y, x + 7, y);
+        this.layer.add(guide);
+      }
+    });
+    puzzle.plates.forEach((plate, i) => {
+      this.drawPiston(plate, room.solved || (room.pressed & (1 << i)));
+      if (plate.cargo) {
+        const mark = this.scene.add.graphics({ x: plate.x, y: plate.y - 59 });
+        mark.lineStyle(2, ink, 0.7).strokeRect(-10, -10, 20, 20);
+        mark.lineBetween(-9, -9, 9, 9).lineBetween(-9, 9, 9, -9);
+        this.layer.add(mark);
+      }
+    });
+    this.bells = puzzle.bells.map(bell => this.drawBell(bell));
+    if (puzzle.crate !== undefined) {
+      this.crate = this.scene.add.graphics();
+      this.crate.fillStyle(0xecdab8).fillRect(-22, -44, side, side);
+      this.crate.lineStyle(3, ink).strokeRect(-22, -44, side, side);
+      this.crate.lineBetween(-19, -41, 19, -3).lineBetween(-19, -3, 19, -41);
+      this.crate.lineStyle(1, ink).strokeRect(-18, -40, 36, 36);
+      this.layer.add(this.crate);
+    }
+    this.clock = this.makeClock();
+    this.clock.y = 38;
+  }
+
+  updatePuzzle(layout, room, x) {
+    if (room.crateX !== null) this.crate.setPosition(room.crateX, room.crateY);
+    this.bells.forEach((bell, i) => {
+      bell.rotation = room.ink && i === room.ringing ? Math.sin(room.ink * 22) * 0.3 : 0;
+    });
+    const margin = layout.limit - 3 * side;
+    this.clock.x = Math.max(-margin, Math.min(margin, x));
+    this.clock.setText(room.solved ? "Unlocked!" : room.ink ? `${room.ink.toFixed(1)}s` : layout.puzzle.goal);
   }
 
   updateRelay(relay, remaining, locked, x) {
@@ -116,7 +177,7 @@ export class Bridge {
   }
 
   drawPiston(piston, open) {
-    const plate = this.scene.add.graphics();
+    const plate = this.scene.add.graphics({ y: piston.y ?? 0 });
     const x = piston.x - piston.width / 2;
     const y = open ? -4 : -16;
     plate.fillStyle(0xfaf7ee).fillRect(x + 9, y, piston.width - 18, -y);

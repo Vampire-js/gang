@@ -82,7 +82,9 @@ export class LobbyScene extends Phaser.Scene {
 
   resize({ width, height }) {
     const floor = Math.round(height * 0.75);
-    const scale = Math.min(1, height / (this.layout.relay?.split ? 850 : 400));
+    const { puzzle, relay } = this.layout;
+    const viewHeight = relay?.split ? 850 : puzzle ? 680 : 400;
+    const scale = Math.min(1, height / viewHeight);
     const layoutWidth = worldWidth(this.layout);
     const lobbyWidth = Math.max(width, layoutWidth * scale);
     const left = -lobbyWidth / 2;
@@ -181,7 +183,12 @@ export class LobbyScene extends Phaser.Scene {
     const routeChanged = room?.runnerId !== this.room?.runnerId ||
       room?.resetting !== this.room?.resetting ||
       room?.relayLocked !== this.room?.relayLocked;
-    if (changedLevel || bridgeChanged || routeChanged) this.bridge.draw(this.layout, room);
+    const puzzleChanged = room?.pressed !== this.room?.pressed || room?.solved !== this.room?.solved ||
+      Boolean(room?.ink) !== Boolean(this.room?.ink);
+    if (changedLevel || bridgeChanged || routeChanged || (this.layout.puzzle && puzzleChanged)) {
+      this.bridge.draw(this.layout, room);
+      this.door.setAlpha(this.layout.puzzle && !room.solved ? 0.35 : 1);
+    }
     if (this.layout.course) this.bridge.movePlatforms(room.offset);
     if (changedLevel || this.players.size !== states.length || room?.count !== this.room?.count) {
       this.rooms.update(room, states, myId);
@@ -214,6 +221,7 @@ export class LobbyScene extends Phaser.Scene {
     const local = this.players.get(myId);
     if (local) this.world.bringToTop(local);
     this.followedPlayer = local ?? this.players.values().next().value;
+    if (this.layout.puzzle) this.bridge.updatePuzzle(this.layout, room, this.followedPlayer?.x ?? 0);
     if (this.layout.relay && (!this.layout.relay.split || room.runnerId !== null)) {
       this.bridge.updateRelay(this.layout.relay, room.ink, room.relayLocked, this.followedPlayer?.x ?? 0);
     }
