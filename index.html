@@ -13,7 +13,10 @@
     <link rel="stylesheet" href="/client/rooms.css">
     <link rel="stylesheet" href="/client/mobile.css">
     <style>
-      * { box-sizing: border-box; }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
       :root {
         --ink: #34322e;
         --pencil: url("/client/art/pencil.svg") 5 38;
@@ -168,7 +171,10 @@
         font-size: 21px;
       }
       button:hover { filter: contrast(.8); }
-      :focus-visible { outline: 2px dashed #736956; outline-offset: 3px; }
+      :focus { outline: none; }
+      @media (hover: hover) and (pointer: fine) {
+        :focus-visible { outline: 2px dashed #736956; outline-offset: 3px; }
+      }
       header {
         position: absolute;
         top: 0;
@@ -232,7 +238,7 @@
         display: flex;
         gap: 20px;
       }
-      #fullscreen, #mute, #help {
+      #fullscreen, #mute, #help, #chat-hint {
         pointer-events: auto;
         width: 46px;
         height: 46px;
@@ -243,27 +249,39 @@
         color: var(--ink);
       }
       #help { font: 28px/1 "Caveat Brush", cursive; padding: 0; }
-      #fullscreen svg, #mute svg { display: block; }
+      #fullscreen svg, #mute svg, #chat-hint svg { display: block; }
       #mute[aria-pressed="true"] .waves,
       #mute[aria-pressed="false"] .cross,
       #fullscreen[aria-pressed="true"] .expand,
       #fullscreen[aria-pressed="false"] .collapse { display: none; }
       .controls > * { display: flex; align-items: center; gap: 6px; }
-      #chat-hint {
-        position: relative;
-        background: none;
-        border: 0;
-        padding: 0;
+      .chat-control, #chat-hint { position: relative; }
+      #chat-toast {
+        position: absolute;
+        bottom: calc(100% + 10px);
+        right: 0;
+        width: max-content;
+        max-width: min(280px, 85vw);
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        padding: 7px 12px;
+        border: 2px solid var(--ink);
+        border-radius: var(--edges);
+        background: var(--sheet);
+        box-shadow: 2px 2px var(--ink);
         color: inherit;
         font: inherit;
+        pointer-events: auto;
       }
       .unread::after {
         content: "";
         position: absolute;
-        top: 0;
-        right: -8px;
-        width: 7px;
-        height: 7px;
+        top: -5px;
+        right: -5px;
+        width: 9px;
+        height: 9px;
+        border: 2px solid var(--sheet);
         border-radius: 50%;
         background: #111;
       }
@@ -331,7 +349,16 @@
         <div class="controls" hidden>
           <span><kbd id="KeyA">A</kbd><kbd id="KeyD">D</kbd> Move</span>
           <span><kbd id="Space">Space</kbd> Jump</span>
-          <button id="chat-hint" type="button"><kbd>/</kbd> Chat</button>
+          <div class="chat-control">
+            <button id="chat-hint" type="button" aria-label="Chat" title="Chat (/)" aria-keyshortcuts="/" aria-controls="chat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 3Q2 3 2 6L3 15Q3 18 6 18L6 22L12 18L19 17Q22 17 22 14L21 5Q21 2 18 2Z"/>
+                <path d="M7 8L16 7.5M7 12L13 11.8"/>
+              </svg>
+            </button>
+            <button id="chat-toast" type="button" aria-live="polite" hidden></button>
+          </div>
         </div>
         <button id="help" type="button" aria-label="How to play" title="How to play" aria-haspopup="dialog" hidden>?</button>
         <button id="mute" type="button" aria-label="Mute music" title="Mute music" aria-pressed="false" hidden>

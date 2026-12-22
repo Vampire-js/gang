@@ -10,6 +10,16 @@ help.hidden = false;
 help.onclick = () => guide.showModal();
 guide.onkeydown = guide.onkeyup = event => event.stopPropagation();
 
+document.querySelector("#intro").addEventListener("close", () => {
+  try {
+    if (localStorage.getItem("gang:guideSeen")) return;
+    localStorage.setItem("gang:guideSeen", "true");
+  } catch {
+    // Storage may be disabled; still show the guide for this visit.
+  }
+  guide.showModal();
+}, { once: true });
+
 const fullscreen = document.querySelector("#fullscreen");
 fullscreen.hidden = !document.fullscreenEnabled;
 

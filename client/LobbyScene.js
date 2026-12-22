@@ -142,7 +142,6 @@ export class LobbyScene extends Phaser.Scene {
     for (const button of this.touchPanel.querySelectorAll("button")) {
       button.addEventListener("pointerdown", event => {
         event.preventDefault();
-        document.querySelector("#chat input").blur();
         button.setPointerCapture(event.pointerId);
         touches.set(event.pointerId, button.dataset.key);
         update();
