@@ -1,0 +1,65 @@
+#rush {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  margin: 0;
+  padding: clamp(8px, 2vmin, 24px);
+  color: var(--ink);
+  background: linear-gradient(#faf7eee8, #faf7eee8), url("./art/paper.svg"), var(--paper);
+}
+#rush[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5vmin;
+}
+#rush h2, #rush h3 { margin: 0; font: 26px "Caveat Brush", cursive; }
+.rush-heading, #rush-form:not([hidden]), .rush-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.rush-heading { width: min(100%, 1150px); justify-content: space-between; }
+#rush-prompt { text-align: center; font-size: clamp(18px, 3vmin, 26px); }
+#rush button, #rush input, .rush-stage section {
+  border: 2px solid var(--ink);
+  border-radius: var(--edges);
+  padding: 6px 12px;
+  background: var(--sheet);
+  font: inherit;
+  color: inherit;
+}
+#rush input { width: min(60vw, 360px); }
+.rush-stage {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+#rush canvas {
+  width: min(100cqw - 210px, 177.77cqh, 960px);
+  flex: none;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: url("./art/hills.svg") center bottom / auto 38% repeat-x,
+              url("./art/clouds.svg") center / cover, var(--sheet);
+  border-radius: var(--edges);
+  outline: 2px solid var(--ink);
+  touch-action: none;
+  cursor: var(--pencil), auto;
+}
+.rush-stage section { width: 190px; max-height: 100%; overflow: auto; }
+#rush-scores { padding-left: 24px; margin: 6px 0; overflow-wrap: anywhere; }
+#rush-scores .me { font-weight: bold; text-decoration: underline; }
+@media (orientation: portrait) {
+  .rush-stage { flex-direction: column; }
+  #rush canvas { width: min(96cqw, 100cqh); }
+  .rush-stage section { width: min(96vw, 420px); max-height: 38cqh; }
+}
+@media (max-height: 450px) {
+  #rush button, #rush input { padding: 2px 8px; }
+  #rush h2, #rush h3 { font-size: 21px; }
+}

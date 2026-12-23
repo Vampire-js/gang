@@ -1,12 +1,22 @@
 import { randomInt } from "node:crypto";
 import { WebSocket, WebSocketServer } from "ws";
-import { maxChatLength, minPlayers, roomSize, validName } from "../world.js";
+import { doodleLifetime, doodleRushEnabled, lobby as lobbyLayout, maxChatLength, minPlayers, roomSize, validName } from "../world.js";
 import { tickRate } from "./physics.js";
 import { Room } from "./Room.js";
+import { DoodleRush } from "./DoodleRush.js";
 
 export function attachLobby({ httpServer }) {
   const lobby = new WebSocketServer({ noServer: true, maxPayload: 1024 });
   const publicLobby = new Room();
+  const rush = doodleRushEnabled ? new DoodleRush() : null;
+  const doodles = [];
+  function replayDoodles(client) {
+    const now = performance.now();
+    for (const { points, time } of doodles) {
+      const age = now - time;
+      if (age < doodleLifetime) client.send(JSON.stringify({ type: "doodle", points, age }));
+    }
+  }
   const rooms = new Map();
   const waiting = new Map();
   let matchTimer;
@@ -60,6 +70,9 @@ export function attachLobby({ httpServer }) {
     let room = publicLobby;
     client.send(JSON.stringify({ id: player.id }));
     room.add(client, player);
+    replayDoodles(client);
+    let lastDraw = 0;
+    let drawBudget = 30;
 
     function leave() {
       if (waiting.delete(client)) updateQueue();
@@ -71,6 +84,7 @@ export function attachLobby({ httpServer }) {
       leave();
       room = destination;
       room.add(client, player);
+      if (room === publicLobby) replayDoodles(client);
     }
 
     function reject(error) {
@@ -81,6 +95,24 @@ export function attachLobby({ httpServer }) {
       const input = data.toString();
       if (input === "stats") {
         client.send(JSON.stringify({ type: "stats", stats }));
+      } else if (room === rush) {
+        if (input === "leave") transfer(publicLobby);
+        else rush.input(client, input);
+      } else if (rush && input === "rush" && room === publicLobby) {
+        transfer(rush);
+      } else if (input.startsWith("draw:") && room === publicLobby) {
+        const now = performance.now();
+        drawBudget = Math.min(30, drawBudget + (now - lastDraw) * 0.03);
+        lastDraw = now;
+        if (drawBudget < 1) return;
+        drawBudget--;
+        const points = input.slice(5).split(",").map(Number);
+        if (points.length < 2 || points.length > 64 || points.length % 2) return;
+        if (!points.every((value, i) => Number.isInteger(value) &&
+          (i % 2 ? value <= 0 && value >= -4096 : Math.abs(value) <= lobbyLayout.limit))) return;
+        doodles.push({ points, time: now });
+        while (doodles.length > 1200 || now - doodles[0].time >= doodleLifetime) doodles.shift();
+        publicLobby.broadcast(JSON.stringify({ type: "doodle", points }), client);
       } else if (input.startsWith("chat:")) {
         const text = input.slice(5).trim();
         if (!text || text.length > maxChatLength || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(text)) return;
@@ -147,6 +179,7 @@ export function attachLobby({ httpServer }) {
   const timer = setInterval(() => {
     const start = performance.now();
     publicLobby.tick();
+    rush?.tick();
     for (const room of rooms.values()) room.tick();
     const end = performance.now();
     ticks++;

@@ -1,6 +1,6 @@
 import { setupDebug } from "./debug.js";
 
-export function connectLobby(name, onState, onChat, rooms, getFps) {
+export function connectLobby(name, onState, onChat, rooms, getFps, onDoodle, rush) {
   const status = document.querySelector("#status");
   const protocol = location.protocol === "https:" ? "wss" : "ws";
   let socket;
@@ -28,12 +28,20 @@ export function connectLobby(name, onState, onChat, rooms, getFps) {
       const message = JSON.parse(event.data);
       debug.receive(message, event.data);
       if (message.type === "stats") return;
+      if (message.type === "rush") {
+        rush?.receive(message, myId);
+        return;
+      }
       if (message.type === "roomError") {
         rooms.showError(message.error);
         return;
       }
       if (message.type === "queue") {
         rooms.updateQueue(message.count);
+        return;
+      }
+      if (message.type === "doodle") {
+        onDoodle(message.points, message.age);
         return;
       }
       if (message.type === "chat") {
@@ -45,6 +53,7 @@ export function connectLobby(name, onState, onChat, rooms, getFps) {
         return;
       }
       if (message.snapshot) {
+        rush?.close();
         players.clear();
         room = message.room;
       }
@@ -63,6 +72,7 @@ export function connectLobby(name, onState, onChat, rooms, getFps) {
       onState(room, active, myId);
     };
     socket.onclose = () => {
+      rush?.close();
       debug.reset();
       status.textContent = "Reconnecting...";
       onState(null, [], myId);

@@ -12,6 +12,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
     <link rel="stylesheet" href="/client/rooms.css">
     <link rel="stylesheet" href="/client/mobile.css">
+    <link rel="stylesheet" href="/client/rush.css">
     <style>
       * {
         box-sizing: border-box;
@@ -424,6 +425,26 @@
       <ul id="members"></ul>
       <button id="start-game" class="primary">Start</button>
     </aside>
+    <dialog id="rush" aria-label="Doodle Rush">
+      <div class="rush-heading">
+        <h2>Doodle Rush</h2>
+        <strong id="rush-time"></strong>
+        <button id="rush-leave">Back to lobby</button>
+      </div>
+      <div id="rush-prompt" role="status"></div>
+      <div class="rush-stage">
+        <canvas width="960" height="540" aria-label="Shared drawing sky"></canvas>
+        <section>
+          <h3>Leaderboard</h3>
+          <ol id="rush-scores"></ol>
+        </section>
+      </div>
+      <form id="rush-form" hidden>
+        <input aria-label="Your guess" placeholder="Type your guess..." maxlength="40" autocomplete="off" required>
+        <button>Guess</button>
+      </form>
+      <button id="rush-erase" hidden>Clear drawing</button>
+    </dialog>
     <dialog id="how-to-play" aria-labelledby="help-heading">
       <h2 id="help-heading">How to play</h2>
       <p>Get everyone to the door. All 2–5 players have to make it through!</p>
@@ -440,8 +461,17 @@
       <div class="continue-hint">Press Enter to continue / Click anywhere</div>
     </dialog>
     <dialog id="level-picker" aria-labelledby="level-heading">
-      <h2 id="level-heading">Pick a level</h2>
-      <div id="level-list"></div>
+      <h2 id="level-heading">Index</h2>
+      <div id="chapter-index">
+        <div class="index-columns"><span>Chapter</span><span>Pages</span></div>
+        <button id="last-bench" type="button">
+          <span>1. The Last Bench</span><span>01–10</span>
+        </button>
+        <button type="button" disabled>
+          <span>2. Lunch Break</span><span>Coming soon</span>
+        </button>
+      </div>
+      <div id="level-list" hidden></div>
       <button id="cancel-level">Back</button>
     </dialog>
     <dialog id="room-dialog" aria-labelledby="room-heading">

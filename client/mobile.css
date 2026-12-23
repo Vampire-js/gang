@@ -90,3 +90,7 @@
 @media (max-width: 600px) {
   #rooms { top: 128px; width: 96vw; }
 }
+
+@media (max-width: 600px) and (orientation: landscape) {
+  #rooms:has(#room-actions:not([hidden])) { top: 14px; width: 45vw; }
+}

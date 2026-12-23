@@ -27,6 +27,10 @@ export function setupRooms(send, stopMoving) {
   const members = document.querySelector("#members");
   const start = document.querySelector("#start-game");
   const picker = document.querySelector("#level-picker");
+  const chapters = document.querySelector("#chapter-index");
+  const chapter = document.querySelector("#last-bench");
+  const levelList = document.querySelector("#level-list");
+  const heading = document.querySelector("#level-heading");
   const results = document.querySelector("#results");
   const next = document.querySelector("#next-level");
   const reveal = document.querySelector("#power-reveal");
@@ -59,17 +63,34 @@ export function setupRooms(send, stopMoving) {
 
   name.maxLength = maxNameLength;
 
+  function showIndex() {
+    heading.textContent = "Index";
+    chapters.hidden = false;
+    levelList.hidden = true;
+  }
+
   start.onclick = () => {
     stopMoving();
+    showIndex();
     picker.showModal();
   };
+  chapter.onclick = () => {
+    heading.textContent = "The Last Bench";
+    chapters.hidden = true;
+    levelList.hidden = false;
+    levelList.firstElementChild.focus();
+  };
   picker.onkeydown = picker.onkeyup = event => event.stopPropagation();
-  document.querySelector("#cancel-level").onclick = () => picker.close();
+  document.querySelector("#cancel-level").onclick = () => {
+    if (levelList.hidden) return picker.close();
+    showIndex();
+    chapter.focus();
+  };
   levels.forEach((_, index) => {
     const button = document.createElement("button");
     button.textContent = String(index + 1);
     button.onclick = () => send(`start:${index}`);
-    document.querySelector("#level-list").append(button);
+    levelList.append(button);
   });
 
   function updateResults(room, myId) {

@@ -168,10 +168,55 @@
 #members button { padding: 3px 10px; min-height: 34px; font-size: 16px; }
 #start-game, #next-level { width: 100%; }
 #start-game:disabled { opacity: .45; cursor: not-allowed; }
-#level-list {
+#level-picker {
+  width: min(410px, 94vw);
+  padding: clamp(12px, 4vw, 22px);
+  background:
+    linear-gradient(to right, transparent 10px, #be69694d 10px 11px, transparent 11px),
+    repeating-linear-gradient(transparent 0 31px, #53759620 31px 32px), var(--paper);
+}
+#level-heading {
+  text-align: center;
+  font-size: 36px;
+  text-decoration: underline double 1px;
+  text-underline-offset: 6px;
+  transform: rotate(-2deg);
+}
+#chapter-index { margin: 20px 0; }
+#chapter-index > * {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 8px;
+}
+.index-columns {
+  font: 22px "Caveat Brush", cursive;
+  border-bottom: 2px solid;
+}
+#chapter-index button {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed #34322e77;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: clamp(17px, 5vw, 22px);
+  min-height: 54px;
+}
+#chapter-index button::before {
+  content: "";
+  flex: 1;
+  border-bottom: 2px dotted #34322e77;
+  margin: 0 8px;
+}
+#chapter-index button span:first-child { order: -1; }
+#chapter-index button:enabled:hover { background: #efd47b44; }
+#chapter-index button:disabled { color: #736956; cursor: default; }
+#chapter-index button:disabled span:last-child { font-size: .85em; }
+#level-list:not([hidden]) {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: clamp(6px, 2vw, 12px);
   margin: 18px 0;
 }
 #level-list button { aspect-ratio: 1; font: 26px "Caveat Brush", cursive; padding: 0; }
